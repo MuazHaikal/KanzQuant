@@ -1,0 +1,34 @@
+/* Equities Discovery only. Canonical chart refinement, no shell/layout changes. */
+.discovery-workspace{--discovery-blue:#369eff;--discovery-cyan:#4bc5c7;--discovery-grid:#263341;--discovery-tick:#93a9bc;--discovery-warm:#c4797f}
+.discovery-workspace>.equity-workflow{margin:0 0 8px}
+.discovery-workspace .discovery-analytics .panel-head{min-height:39px;padding:10px 12px;align-items:baseline;gap:4px;flex-wrap:wrap}
+.discovery-workspace .discovery-analytics .panel-title{font-size:13px}
+.discovery-workspace .discovery-analytics .panel-meta{font-size:9px;color:var(--muted)}
+.discovery-workspace .discovery-analytics .panel-body{padding:9px 11px 10px}
+.discovery-plot{min-width:0;font-variant-numeric:tabular-nums}
+.discovery-plot-meta{display:flex;align-items:baseline;justify-content:space-between;gap:6px;min-height:20px;font-size:10px;color:var(--discovery-tick)}
+.discovery-plot-meta b{font-weight:500;color:var(--text)}
+.discovery-plot-meta button{padding:0;border:0;background:none;font:inherit;font-size:9px;color:var(--discovery-blue);cursor:pointer;white-space:nowrap}
+.discovery-plot-meta button:hover{color:var(--text)}
+.discovery-plot-meta button:focus-visible{outline:1px solid var(--discovery-blue);outline-offset:3px}
+.discovery-plot-meta .discovery-muted{margin-left:8px;color:var(--muted)}
+.discovery-plot svg,.discovery-workspace .discovery-scatter{display:block;width:100%;height:194px;overflow:visible}
+.discovery-plot .discovery-grid{stroke:var(--discovery-grid);stroke-width:1;opacity:.65}
+.discovery-plot .discovery-tick{fill:var(--discovery-tick);font-size:10px}
+.discovery-plot .discovery-axis-title{fill:#a8bdce;font-size:10px}
+.discovery-plot .discovery-bin{fill:var(--discovery-blue);fill-opacity:.93}
+.discovery-plot .discovery-bin.tail{fill:var(--discovery-cyan);fill-opacity:.7}
+.discovery-plot .discovery-reference{stroke:#afc5d7;stroke-width:1;stroke-dasharray:3 3;opacity:.85}
+.discovery-plot .discovery-zero{stroke:#86a7bc;stroke-width:1;stroke-dasharray:4 4;opacity:.75}
+.discovery-plot .discovery-dot{fill:var(--discovery-blue);opacity:.82;stroke:#0b1926;stroke-width:.6}
+.discovery-plot .discovery-dot.negative{fill:var(--discovery-cyan);opacity:.72}
+.discovery-plot .discovery-edge{fill:var(--discovery-cyan);stroke:var(--panel);stroke-width:.6}
+.discovery-plot .discovery-quadrant{fill:#8096a8;font-size:8px;letter-spacing:.6px;opacity:.85}
+.discovery-plot-foot{display:flex;justify-content:space-between;gap:5px;color:var(--muted);font-size:9px;line-height:15px;margin-top:2px;flex-wrap:wrap}
+.discovery-workspace .discovery-analytics .sector-value-bars{padding-top:3px}
+.discovery-workspace .sector-value-bars b.positive,.discovery-workspace .breadth-track>i:first-child{background:var(--discovery-cyan)}
+.discovery-workspace .sector-value-bars b.negative,.discovery-workspace .breadth-track>i:nth-child(2){background:var(--discovery-warm)}
+.discovery-workspace .delta-up{color:var(--discovery-cyan)!important}
+.discovery-workspace .delta-down{color:var(--discovery-warm)!important}
+.discovery-workspace .sector-value-bars i{height:6px;background:color-mix(in srgb,var(--line) 55%,transparent)}
+@media(max-width:1500px){.discovery-workspace .discovery-analytics>.panel:last-child .panel-body{padding:9px 11px 10px}}
