@@ -1,4 +1,4 @@
-export type CatalogueEntry={id:string;technicalId:string;name:string;description:string;kind:string;category:string;frequency:string;unit:string;source:string;from:string;to:string;count:number;updated:string;latest:number|null;href:string;preview:{date:string;value:number}[]};
+export type CatalogueEntry={id:string;technicalId:string;name:string;description:string;kind:string;category:string;frequency:string;unit:string;source:string;from:string;to:string;count:number;updated:string;dataUpdatedAt?:string|null;latest:number|null;href:string;preview:{date:string;value:number}[]};
 export type CatalogueFilters={query:string;kind:string;source:string;frequency:string;category:string};
 export function catalogueRows(rows:CatalogueEntry[],filters:CatalogueFilters,sort="name",ascending=true){
  const query=filters.query.trim().toLowerCase();

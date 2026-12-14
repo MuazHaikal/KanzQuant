@@ -1,6 +1,6 @@
 import { intervals,ranges,type Interval,type MarketRange,type Bar,aggregateBars,monthsBack,periodStart } from "./market-math";
 import type { Point } from "./research-data";
-export type ChartSeries={id:string;displayName:string;shortName:string;category:string;type:"market"|"factor"|"macro";unit:string;technicalId:string;description:string;availableFrom:string;availableTo:string;frequency:string;chartMode:"candles"|"line";preview:Point[]};
+export type ChartSeries={id:string;displayName:string;shortName:string;category:string;type:"market"|"factor"|"macro";unit:string;technicalId:string;description:string;availableFrom:string;availableTo:string;frequency:string;chartMode:"candles"|"line";updatedAt?:string|null;preview:Point[]};
 export type ExplorerState={series:string[];range:MarketRange;interval:Interval;mode:"chart"|"compare"|"context"|"events";comparison:"separate"|"normalized";date:string};
 export type ExplorerData={id:string;points:Point[];bars?:Bar[]};
 export const viewKey="kanzquant.views.v031";

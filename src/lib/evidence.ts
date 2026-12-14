@@ -6,7 +6,7 @@ export type EvidenceStudy = {
   id: string; title: string; theme: string; asset: string; horizon: number; mode: string;
   n: number; baselineN: number | null; effect: number | null; unit: string; p: number | null;
   adjustedP: number | null; family: string; evidence: string; state: EvidenceState;
-  hit: number | null; updated: string; cutoff: string; agreement: number; checks: number;
+  hit: number | null; updated: string; completedAt?: string | null; cutoff: string; agreement: number; checks: number;
 };
 export const finite = (n: unknown): n is number => typeof n === "number" && Number.isFinite(n);
 export const numberText = (n: unknown, digits = 2) => finite(n) ? (Number(n.toFixed(digits))===0?0:n).toLocaleString("en-US", {minimumFractionDigits: digits, maximumFractionDigits: digits}) : "—";
@@ -35,7 +35,7 @@ export function studySummary(run: HypothesisRun): EvidenceStudy {
     p: s?.p ?? null, adjustedP: run.adjusted_p, family: p.family,
     evidence: s?.evidence ?? "INSUFFICIENT SAMPLE", state: evidenceState(s ?? empty, run.adjusted_p, p.family, run.result?.diagnostics?.minimum_sample ?? 10),
     hit: events.length ? events.filter(v => v > 0).length / events.length * 100 : null,
-    updated: run.completed_at ?? run.started_at, cutoff: String(run.metadata.research_date ?? "Unavailable"),
+    updated: run.completed_at ?? run.started_at, completedAt: run.status==="complete"?run.completed_at:null, cutoff: String(run.metadata.research_date ?? "Unavailable"),
     agreement: run.result?.agreement?.agree ?? 0, checks: run.result?.agreement?.available ?? 0};
 }
 export type EvidenceFilters = {query: string; theme: string; asset: string; horizon: string; state: string; minimum: string};

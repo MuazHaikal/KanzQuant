@@ -13,6 +13,7 @@ export type CatalogueRow = {
   end: string;
   observations: number;
   updated: string;
+  dataUpdatedAt?: string | null;
 };
 
 export function isDatabaseMode() {
@@ -54,7 +55,8 @@ export async function getSeriesCatalogue(): Promise<CatalogueRow[]> {
     min(o.observed_at)::text AS start_date,
     max(o.observed_at)::text AS end_date,
     count(o.observed_at)::int AS observation_count,
-    s.updated_at::text AS updated_at
+    s.updated_at::text AS updated_at,
+    max(o.ingested_at)::text AS data_updated_at
   FROM series s
   LEFT JOIN observations o ON o.series_id = s.id
   GROUP BY s.id
@@ -71,6 +73,7 @@ export async function getSeriesCatalogue(): Promise<CatalogueRow[]> {
     start: row.start_date ? String(row.start_date).slice(0, 10) : "—",
     end: row.end_date ? String(row.end_date).slice(0, 10) : "—",
     observations: Number(row.observation_count),
+    dataUpdatedAt: row.data_updated_at,
     updated: String(row.updated_at).slice(0, 16).replace("T", " ") + "Z",
   }));
 }
@@ -88,7 +91,7 @@ export async function getSeriesDetail(externalId?: string): Promise<SeriesDetail
   }
   const sql = getSql();
   const rows = await sql`SELECT s.id::text,s.external_id,s.name,s.short_name,s.category,s.frequency,
-      COALESCE(s.unit,'') AS unit,s.provider,s.updated_at::text,o.observed_at::text,o.value
+      COALESCE(s.unit,'') AS unit,s.provider,s.updated_at::text,o.observed_at::text,o.value,max(o.ingested_at) OVER ()::text AS data_updated_at
     FROM series s JOIN observations o ON o.series_id=s.id
     WHERE s.external_id=COALESCE(${externalId ?? null},'CPIAUCSL') ORDER BY o.observed_at`;
   if (!rows.length) throw new Error(`No database observations for ${externalId ?? "CPIAUCSL"}`);
@@ -106,6 +109,7 @@ export async function getSeriesDetail(externalId?: string): Promise<SeriesDetail
     id: String(first.id), externalId: String(first.external_id), name: String(first.name), shortName: String(first.short_name),
     category: String(first.category), frequency: String(first.frequency), unit: String(first.unit), provider: String(first.provider),
     start: points[0].date, end: points.at(-1)!.date, observations: points.length,
+    dataUpdatedAt: first.data_updated_at,
     updated: String(first.updated_at).slice(0, 16).replace("T", " ") + "Z", latest,
     change1m: change(1), change3m: change(3), change12m: change(12), zscore, percentile,
     trend: change(3) > .05 ? "Rising" : change(3) < -.05 ? "Falling" : "Stable", data: points,

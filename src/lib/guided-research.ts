@@ -3,7 +3,7 @@ import { factorContext } from "./factor-context";
 import { factors, type Factor } from "./focus-math";
 import type { ResearchSnapshot } from "./research-data";
 
-export const marketNames: Record<string,string> = {SPX:"S&P 500",GLD:"Gold",IEF:"U.S. Treasuries"};
+export const marketNames: Record<string,string> = {SPX:"S&P 500",GLD:"Gold",IEF:"U.S. Treasuries",NDX:"Nasdaq-100",USO:"United States Oil Fund",UUP:"U.S. Dollar Bullish Fund"};
 export const humanName = (id:string) => marketNames[id] ?? id[0]?.toUpperCase()+id.slice(1);
 // Research connections only. Factor connections open charts; asset connections use existing tests.
 export const relationships: Record<Factor,string[]> = {
@@ -26,7 +26,7 @@ export function observedConditions(snapshot:ResearchSnapshot):GuidedCondition[] 
  }).sort((a,b)=>b.priority-a.priority);
 }
 export function guidedParameters(condition:GuidedCondition,asset:string="SPX",horizon=defaultHorizon):HypothesisParameters {
- return {...defaults,conditions:[{source:condition.factor,metric:condition.metric,op:condition.op,threshold:condition.threshold}],asset:asset in marketNames?asset as HypothesisParameters["asset"]:"SPX",horizon:[3,6,12].includes(horizon)?horizon:defaultHorizon};
+ return {...defaults,conditions:[{source:condition.factor,metric:condition.metric,op:condition.op,threshold:condition.threshold}],asset:["SPX","GLD","IEF"].includes(asset)?asset as HypothesisParameters["asset"]:"SPX",horizon:[3,6,12].includes(horizon)?horizon:defaultHorizon};
 }
 export function guidedLink(condition:GuidedCondition,asset="SPX") {
  return "/evidence?"+new URLSearchParams({source:condition.factor,asset,horizon:"6"});

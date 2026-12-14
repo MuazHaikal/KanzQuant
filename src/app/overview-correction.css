@@ -1,0 +1,164 @@
+/* Canonical 05-overview composition; all rules stay inside Overview. */
+.canonical-overview .overview-hero{grid-template-columns:minmax(0,2fr) minmax(0,1fr);align-items:stretch}
+.canonical-overview .overview-price-summary{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid var(--line);gap:18px}
+.overview-price-summary>div{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.overview-price-summary small{width:100%;font-size:11px;color:var(--muted)}
+.overview-price-summary strong{font-size:27px;font-weight:600;font-variant-numeric:tabular-nums}
+.overview-price-summary dl{display:flex;gap:24px;margin:0;font-variant-numeric:tabular-nums}
+.overview-price-summary dl>div{border-left:1px solid var(--line);padding-left:14px}
+.overview-price-summary dt{font-size:10px;color:var(--muted)}
+.overview-price-summary dd{margin:5px 0 0;font-size:12px}
+.canonical-overview .overview-market .market-canvas{height:clamp(240px,calc(100dvh - 810px),280px)!important}
+.canonical-overview .overview-price-summary{padding:7px 14px;min-height:68px}
+.canonical-overview .overview-price-summary>div{display:block}
+.canonical-overview .overview-price-summary small{display:block;margin-bottom:3px}
+.canonical-overview .overview-price-summary>div>span{margin-left:12px;font-size:11px}
+.canonical-overview .overview-factor-card{display:flex;flex-direction:column;min-height:185px;padding:12px 14px}
+.canonical-overview .overview-factor-card .chart-wrap{order:3;height:55px!important;margin-top:auto}
+.canonical-overview .overview-factor-card .chart-svg{height:55px}
+.canonical-overview .overview-factor-value strong{font-size:24px}
+.canonical-overview .overview-factor-changes{order:4;margin-top:4px;display:flex;justify-content:space-between}
+.canonical-overview .overview-factor-changes>div{display:flex;gap:4px;align-items:baseline}
+.canonical-overview .overview-factor-changes dd{font-size:9px;color:var(--muted);margin:0}
+.canonical-overview .overview-price-analytics{gap:10px;border:0;background:none;overflow:visible}
+.canonical-overview .overview-price-analytics>.panel{height:225px;border:1px solid var(--line);border-radius:7px;overflow:hidden}
+.canonical-overview .overview-price-analytics .panel-head{flex-wrap:wrap;gap:4px}
+.canonical-overview .overview-price-analytics .panel-body{padding:8px}
+.canonical-overview .overview-price-analytics .distribution svg{height:130px;width:100%}
+.canonical-overview .overview-price-analytics .distribution-key{font-size:9px;gap:6px;flex-wrap:wrap}
+@media(max-width:1500px){.canonical-overview .overview-price-summary dl{gap:10px}.canonical-overview .overview-factor-card{padding:10px;min-height:190px}.canonical-overview .overview-factor-changes{flex-wrap:wrap}.overview-price-summary dl>div:last-child{display:none}}
+@media(max-width:1050px){.canonical-overview .overview-hero{grid-template-columns:1fr}.canonical-overview .overview-research{display:block}}
+@media(max-width:700px){.overview-price-summary dl{display:none}.canonical-overview .overview-price-analytics{grid-template-columns:1fr}}
+
+/* Strict reproduction: compact headers, colored factor identity and canonical analytics. */
+.canonical-overview .overview-market .panel-title,.canonical-overview .overview-research .panel-title{font-size:16px!important}
+.canonical-overview .overview-market .market-canvas{height:clamp(260px,calc(100dvh - 790px),310px)!important}
+.canonical-overview .overview-price-summary strong{font-size:29px}
+.canonical-overview .overview-price-summary>div>span{font-size:13px;font-variant-numeric:tabular-nums}
+.canonical-overview .overview-range-tabs{display:flex;gap:3px}
+.canonical-overview .overview-range-tabs button{font:inherit;font-size:11px;padding:5px 9px;color:var(--muted);border:1px solid transparent;background:none;border-radius:4px;cursor:pointer}
+.canonical-overview .overview-range-tabs button[aria-pressed=true]{background:color-mix(in srgb,var(--accent-blue) 24%,var(--panel));color:var(--text);border-color:var(--accent-blue)}
+.canonical-overview .overview-market .market-chart-head>strong{display:none}
+.canonical-overview .overview-market .market-controls{width:100%;justify-content:flex-start;gap:10px}
+.canonical-overview .overview-market .market-controls>.terminal-select:first-child{margin-left:auto;order:2}
+.canonical-overview .overview-chart-key{display:flex;align-items:center;gap:15px;font-size:11px;margin:2px 0 5px;color:var(--accent-blue)}
+.canonical-overview .overview-chart-key span:nth-child(2){color:var(--teal)}
+.canonical-overview .overview-chart-key b{margin-left:auto;font-size:17px;color:var(--text);font-weight:550}
+.canonical-overview .market-overlay-key{padding:4px 3px;margin:0}
+.canonical-overview .market-overlay-key span:first-child{color:var(--text)}
+.canonical-overview .market-overlay-key small{margin-left:auto;font-size:10px;color:var(--muted)}
+.canonical-overview .overview-factor-card{--factor-color:#398fff;min-height:190px;padding:12px 15px}
+.canonical-overview .factor-inflation{--factor-color:#df976b}.canonical-overview .factor-rates{--factor-color:#a78aef}.canonical-overview .factor-liquidity{--factor-color:#49c9cf}.canonical-overview .factor-credit{--factor-color:#e8678c}
+.canonical-overview .overview-factor-card h2{font-size:14px;color:var(--factor-color)}
+.canonical-overview .overview-factor-card header small{font-size:10px}
+.canonical-overview .overview-factor-value{margin:7px 0 9px;display:flex;align-items:baseline;flex-wrap:wrap}
+.canonical-overview .overview-factor-value strong{font-size:26px}
+.canonical-overview .overview-factor-value small{font-size:10px}
+.canonical-overview .overview-factor-card .visual-scale-head{display:flex;justify-content:space-between;align-items:center;margin:0 0 7px}
+.canonical-overview .overview-factor-card .visual-scale-head strong{font-size:11px;font-weight:450}
+.canonical-overview .overview-factor-card .visual-scale-head small{font-size:11px}
+.canonical-overview .overview-factor-card .position-track{height:7px;border-radius:5px;background:var(--line);overflow:visible}
+.canonical-overview .overview-factor-card .position-track>span{background:var(--factor-color);opacity:.35;border:0}
+.canonical-overview .overview-factor-card .scale-marker{width:10px;height:10px;border-radius:50%;background:var(--text);border:2px solid var(--factor-color);top:-2px;transform:translateX(-50%)}
+.canonical-overview .overview-factor-card .chart-wrap,.canonical-overview .overview-factor-card .chart-svg{height:60px!important}
+.canonical-overview .overview-factor-card .chart-line{stroke:var(--factor-color)}
+.canonical-overview .overview-price-analytics>.panel{height:224px}
+.canonical-overview .overview-price-analytics .panel-title{font-size:13px!important}
+.canonical-overview .overview-price-analytics .panel-meta{font-size:10px}
+.canonical-overview .overview-price-analytics .panel-head{padding:10px 12px;min-height:37px}
+.canonical-overview .overview-price-analytics .chart-label{font-size:13px;fill:var(--muted)}
+.canonical-overview .overview-price-analytics .distribution svg{height:123px}
+.canonical-overview .overview-price-analytics .distribution-key{font-size:10px}
+.overview-distribution-stats{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin:5px 3px}
+.overview-correlation{width:100%;border-collapse:separate;border-spacing:3px;font-size:12px;text-align:center;font-variant-numeric:tabular-nums}
+.overview-correlation caption{caption-side:bottom;font-size:10px;color:var(--muted);padding-top:7px}
+.overview-correlation th{font-size:11px;font-weight:450;padding:7px 3px;color:var(--muted)}
+.overview-correlation td{height:29px;border-radius:2px}
+.overview-correlation-note{display:block;font-size:10px;color:var(--muted);margin:7px 4px}
+@media(max-width:1500px){.canonical-overview .overview-factor-value{display:block}.canonical-overview .overview-factor-value small{margin-top:3px}.canonical-overview .overview-range-tabs button{padding:4px 6px}.canonical-overview .market-overlay-key small{display:none}.canonical-overview .overview-price-analytics .panel-head{min-height:50px}.canonical-overview .overview-price-analytics>.panel{height:235px}}
+
+/* Second visual comparison: restore the target's first-viewport geometry. */
+.canonical-overview .overview-market{position:relative}
+.canonical-overview .overview-market .market-chart,.canonical-overview .overview-market .market-chart-head{position:static}
+.canonical-overview .overview-market>.panel-head{min-height:42px}
+.canonical-overview .overview-market>.panel-head .panel-meta{display:none}
+.canonical-overview .overview-market .market-chart-head{min-height:0;padding:0}
+.canonical-overview .overview-market .market-controls{position:absolute;top:7px;right:12px;width:auto;gap:8px}
+.canonical-overview .overview-market .market-controls>.terminal-select{font-size:9px}
+.canonical-overview .overview-market .market-controls>.terminal-select:first-child{display:none}
+.canonical-overview .overview-market .market-controls>button[aria-label^="Regimes"]{display:none}
+.canonical-overview .overview-market .market-canvas{height:clamp(250px,calc(100dvh - 800px),290px)!important}
+.canonical-overview .overview-factor-card{height:197px;min-height:197px;padding:12px}
+.canonical-overview .overview-factor-card .visual-scale-head{flex-direction:row;min-height:0;gap:8px;text-align:left;justify-content:space-between}
+.canonical-overview .overview-factor-card .visual-scale-head strong,.canonical-overview .overview-factor-card .visual-scale-head small{width:auto;flex:none;margin:0;text-align:left}
+.canonical-overview .overview-factor-card .overview-factor-value{margin:6px 0 8px}
+.canonical-overview .overview-factor-card .chart-wrap{margin-top:8px}
+.canonical-overview .overview-factor-card .overview-factor-changes{margin-top:auto}
+.canonical-overview .market-overlay-key span:nth-child(2){color:#268cff}.canonical-overview .market-overlay-key span:nth-child(3){color:#44cfca}
+.canonical-overview .overview-analogue-scroll :is(th,td){font-size:12px}
+.canonical-overview .overview-research .view-periods{margin-top:auto}
+@media(max-width:1500px){.canonical-overview .overview-market .market-controls{position:static;flex-wrap:wrap;width:100%;margin-top:4px}.canonical-overview .overview-market .market-chart-head{min-height:34px}.canonical-overview .overview-factor-card{height:210px;min-height:210px}}
+.canonical-overview .overview-factor-card{height:205px;min-height:205px}
+.canonical-overview .overview-factor-card .visual-scale{padding:0;margin:0}
+.canonical-overview .overview-factor-card .chart-wrap{flex:0 0 44px;height:44px!important;margin:7px 0}
+.canonical-overview .overview-factor-card .chart-svg{height:44px!important}
+.canonical-overview .overview-factor-card .overview-factor-changes{flex-shrink:0;margin-top:auto}
+.canonical-overview .overview-factor-card .overview-factor-changes dt{font-size:10px}
+.canonical-overview .overview-factor-card .overview-factor-changes dd{font-size:10px}
+.overview-analytics-loading{min-height:224px;display:grid;place-items:center;color:var(--muted)}
+.canonical-overview .overview-factor-card h2{display:flex;align-items:center;gap:7px}
+.canonical-overview .overview-factor-card h2 svg{flex-shrink:0}
+.overview-analytics-methodology p{padding:8px 12px;font-size:12px;color:var(--muted);line-height:1.6;max-width:1200px}
+/* Final data-fidelity pass: one compact strip and one analytical palette. */
+.overview-context-strip{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-bottom:1px solid var(--line);font-size:11px;font-variant-numeric:tabular-nums}
+.overview-context-strip>div{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;padding:5px 12px;border-right:1px solid var(--line)}
+.overview-context-strip>div:last-child{border-right:0}
+.overview-context-strip strong{font-weight:600;color:var(--text)}
+.overview-context-strip time{color:var(--muted);font-size:9px;margin-left:auto}
+.canonical-overview .overview-price-analytics .chart-line{stroke:#399bff;stroke-width:1.8}
+.canonical-overview .overview-price-analytics .chart-line.secondary{stroke:#67c0cb;stroke-width:1.5;opacity:.8}
+.canonical-overview .overview-price-analytics .chart-area{opacity:.035}
+.canonical-overview .overview-price-analytics .chart-grid{stroke:var(--line);opacity:.6}
+.canonical-overview .overview-chart-key{color:#399bff;min-height:23px}
+.canonical-overview .overview-chart-key span:nth-child(2){color:#67c0cb}
+.overview-histogram svg{display:block;width:100%;height:132px}
+.overview-histogram rect{fill:#329fde}
+.overview-histogram .histogram-zero{stroke:#a3c5db;stroke-dasharray:3 3;stroke-width:1;opacity:.7}
+.canonical-overview .overview-histogram .chart-label{font-size:11px}
+.overview-histogram .overview-distribution-stats{font-size:9px;gap:6px;margin:4px 0;flex-wrap:wrap}
+.overview-distribution-stats b{font-weight:500;color:var(--text)}
+.overview-sample-note{display:block;font-size:9px;color:var(--muted);text-align:right}
+.overview-correlation{border-spacing:2px;font-size:10px}
+.overview-correlation th{font-size:10px;padding:2px}
+.overview-correlation td{height:19px}
+.overview-correlation caption{font-size:9px;padding-top:4px}
+.overview-correlation-note{font-size:9px;margin:4px 2px}
+@media(max-width:1500px){.overview-context-strip>div{gap:5px;padding:4px 7px}.overview-context-strip time{width:100%;margin:0}.overview-context-strip{font-size:10px}}
+@media(max-width:700px){.overview-context-strip{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* Iteration-two comparison: reclaim vertical space without changing composition. */
+.canonical-overview .overview-analogue-scroll :is(th,td){padding:4px 10px;height:30px;line-height:14px}
+.canonical-overview .overview-analogue-scroll td small{line-height:12px}
+.canonical-overview .overview-price-analytics>.panel{height:230px}
+.canonical-overview .overview-correlation{border-spacing:2px;font-size:11px}
+.canonical-overview .overview-correlation td{height:18px;line-height:18px;padding:0}
+.canonical-overview .overview-correlation th{line-height:14px}
+.canonical-overview .overview-correlation caption{white-space:nowrap;line-height:12px}
+.canonical-overview .overview-correlation-note{line-height:12px}
+.canonical-overview .overview-price-analytics .chart-wrap{height:144px!important}
+.canonical-overview .overview-correlation-note{margin:3px 2px}
+.canonical-overview .overview-market .market-canvas{height:clamp(225px,calc(100dvh - 820px),260px)!important}
+.canonical-overview .overview-price-summary{min-height:60px;padding:5px 14px}
+@media(min-width:1100px) and (max-width:1500px){
+ .canonical-overview .overview-market .market-controls{position:absolute;top:7px;right:10px;width:auto;margin:0;gap:5px}
+ .canonical-overview .overview-market .market-chart-head{min-height:0;padding:0}
+ .canonical-overview .overview-factor-card{height:190px;min-height:190px;padding:10px}
+ .canonical-overview .overview-factor-card .overview-factor-value{margin:3px 0 5px}
+ .canonical-overview .overview-factor-card .chart-wrap{margin:3px 0}
+ .canonical-overview .overview-price-analytics .panel-head{min-height:43px;padding:7px 9px!important}
+ .canonical-overview .overview-price-analytics>.panel{height:223px}
+ .canonical-overview .overview-price-analytics .panel-body{padding:6px}
+ .canonical-overview .overview-price-analytics .chart-wrap{height:135px!important}
+ .canonical-overview .overview-correlation td{height:15px;line-height:15px}
+ .canonical-overview .overview-correlation th{padding:0 2px}
+ .overview-context-strip>div{column-gap:5px;row-gap:1px}
+}

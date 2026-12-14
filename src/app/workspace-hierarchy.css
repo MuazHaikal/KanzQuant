@@ -1,0 +1,10 @@
+/* Navigation names live in the sidebar; content starts at its research workspace. */
+@media(min-width:1051px){
+ .canonical-explorer .explorer-primary{grid-row:1}
+ .canonical-explorer .composition-rail{grid-row:1/3}
+ .canonical-explorer>.composition-analytics{grid-row:2}
+ .phase-four-forecast .canonical-validation>div:first-child{grid-row:1}
+ .phase-four-forecast .canonical-validation>.forecast-research-rail{grid-row:1/3}
+}
+.discovery-workspace>.equity-workflow,.canonical-screener>.equity-workflow{margin:0 0 8px}
+.canonical-screener .screener-summary{margin-left:0}

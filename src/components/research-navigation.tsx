@@ -4,10 +4,11 @@ import {usePathname} from "next/navigation";
 import {useEffect,useState} from "react";
 import {PanelLeftClose,PanelLeftOpen,ChevronDown,Menu,X} from "lucide-react";
 import {NavigationIcon} from "./navigation-icon";
-import {version} from "../../package.json";
+import packageInfo from "../../package.json";
 const sections=[
   {name:"Overview",href:"/",links:[]},
   {name:"Equities",href:"/equities",links:[["Discover","/equities"],["Screener","/equities/screener"]]},
+  {name:"Industry Overview",href:"/industry-overview",links:[]},
   {name:"Chart Explorer",href:"/chart",links:[]},
   {name:"Evidence Library",href:"/evidence",links:[]},
   {name:"Forecastability",href:"/research/forecast",links:[]},
@@ -35,6 +36,6 @@ export function ResearchNavigation({count}:{count:number}){
     <aside className={`sidebar research-nav ${expanded?"nav-expanded":""} ${drawer?"nav-drawer":""}`} aria-label="Main navigation" onKeyDown={e=>{if(e.key==="Escape")close();}}>
       <div className="rail-brand"><span className="rail-label">WORKSPACE</span><button className="rail-pin" aria-label={expanded?"Collapse navigation":"Expand navigation"} aria-expanded={expanded} onClick={pin}>{expanded?<PanelLeftClose size={16}/>:<PanelLeftOpen size={16}/>}</button></div>
       <nav>{sections.map(s=><div className={`rail-item ${section===s.name?"rail-open":""}`} key={s.name}><Link title={s.name} aria-label={s.name} aria-current={active(s.name,path)?"page":undefined} className={`nav-link ${active(s.name,path)?"active":""}`} href={s.href} onClick={close}><span className="rail-icon" aria-hidden="true"><NavigationIcon name={s.name}/></span><span className="rail-label">{s.name}</span></Link>{s.links.length>0&&<><button className="rail-submenu-toggle" aria-label={`Open ${s.name} links`} aria-expanded={section===s.name} onClick={()=>setSection(v=>v===s.name?"":s.name)}><ChevronDown size={12}/></button><div className="rail-submenu"><strong>{s.name}</strong>{s.links.map(([name,href])=><Link key={href} href={href} onClick={close}>{name}</Link>)}</div></>}</div>)}</nav>
-      <div className="sidebar-foot"><span>{"RESEARCH · v"+version}</span><div className="rail-label">{count} economic indicators<br/>FRED · Yahoo · SEC · Neon</div></div>
+      <div className="sidebar-foot"><span>{"RESEARCH · v"+packageInfo.version}</span><div className="rail-label">{count} economic indicators<br/>FRED · Yahoo · SEC · Neon</div></div>
     </aside></>;
 }

@@ -1,0 +1,92 @@
+.industry-overview,
+.industry-table-scroll {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.industry-table-scroll {
+  overflow-x: auto;
+}
+
+.industry-table {
+  width: 100%;
+  min-width: 680px;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.industry-table thead {
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+}
+
+.industry-table th,
+.industry-table td {
+  padding: 13px 12px;
+  text-align: left;
+  vertical-align: top;
+  white-space: nowrap;
+}
+
+.industry-table th {
+  font-weight: 600;
+}
+
+.industry-table tr > :nth-child(n + 2):nth-child(-n + 4) {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.industry-table tr > :nth-child(5) {
+  padding-inline-start: 24px;
+}
+
+.industry-table button,
+.industry-source a,
+.industry-method summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.industry-table button,
+.industry-method summary {
+  cursor: pointer;
+}
+
+.industry-table button svg,
+.industry-source svg {
+  color: var(--muted);
+  flex: none;
+}
+
+.industry-table th[aria-sort] svg,
+.industry-source a:hover,
+.industry-table button:hover {
+  color: var(--teal);
+}
+
+.industry-method {
+  display: inline;
+  margin-inline-start: 8px;
+}
+
+.industry-method summary {
+  vertical-align: middle;
+}
+
+.industry-method summary::-webkit-details-marker {
+  display: none;
+}
+
+.industry-method > div {
+  max-width: 27ch;
+  padding-top: 6px;
+  color: var(--muted);
+  font-size: 12px;
+  white-space: normal;
+}
+
+.industry-method p {
+  margin: 5px 0 0;
+}

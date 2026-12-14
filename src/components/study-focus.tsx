@@ -1,3 +1,4 @@
+import {PageHeader} from "./page-header";
 import Link from "next/link";
 import {Panel} from "./ui";
 import {EvidenceStateIcon} from "./evidence-status";
@@ -9,14 +10,14 @@ import type {HypothesisRun} from "@/lib/hypothesis-types";
 
 export function StudyFocus({run}: {run: HypothesisRun}) {
   const r = run.result;
-  if (!r || run.status !== "complete") return <div className="evidence-workspace"><header className="migration-page-title"><h1>Study unavailable</h1></header><Panel title="Stored research status" meta={run.status}><p>This study has no completed result to display. It cannot be executed from the public interface.</p><Link href="/evidence">← Evidence Library</Link></Panel></div>;
+  if (!r || run.status !== "complete") return <div className="evidence-workspace"><PageHeader title="Study unavailable"/><Panel title="Stored research status" meta={run.status}><p>This study has no completed result to display. It cannot be executed from the public interface.</p><Link href="/evidence">← Evidence Library</Link></Panel></div>;
   const study=studySummary(run),s=r.summary,p=run.parameters;
   const ci=s.ci?.length===2&&s.ci.every(Number.isFinite)?s.ci:null;
   const tone=evidenceTone(study.state,study.effect),percent=(value:unknown)=>numberText(value)+(typeof value==="number"&&Number.isFinite(value)?"%":"");
   const conclusion=study.state==="insufficient"?"Sample size or available inference is insufficient for a supported conclusion.":study.state==="not-significant"?"The observed association does not meet the 5% significance threshold.":p.method==="Mann-Whitney"?"The observed return-distribution difference meets the 5% significance threshold.":`The observed ${study.effect!==null&&study.effect<0?"negative":"positive"} effect meets the 5% significance level. Historical association, not a forecast.`;
   const correction=p.family?`Benjamini–Hochberg · named family ${p.family} · ${run.family_count} runs`:"Primary test: no family correction applied. Robustness variants have their own stored BH correction.";
   return <div className="study-workspace">
-    <header className="migration-page-title"><div><h1>{run.name}</h1><p>Study Focus · {p.mode==="conditional"?"Conditional outcomes":"Relationship study"} · {p.asset} · {p.horizon}M forward return</p></div></header>
+    <PageHeader title={run.name} updatedAt={run.completed_at}/>
     <section className={"panel study-summary evidence-tone-"+tone} aria-label="Evidence summary">
       <div className="study-toolbar"><Link href="/evidence"><ArrowLeft size={14} aria-hidden="true"/>Evidence Library</Link><span>PRECOMPUTED · {run.id.slice(0,8)}</span><span>Completed {study.updated.slice(0,10)} · data cutoff {study.cutoff}</span></div>
       <div className={"study-conclusion "+study.state}><span className="conclusion-symbol"><EvidenceStateIcon state={study.state} effect={study.effect} size={28}/></span><div><h2>{stateText[study.state]}</h2><p>{conclusion}</p><small>{p.family?"Adjusted p-value basis":"Unadjusted primary p-value basis"}{study.n<30?" · Small sample":""}</small></div></div>

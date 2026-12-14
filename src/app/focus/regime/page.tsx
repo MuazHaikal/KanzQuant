@@ -1,3 +1,4 @@
+import { latestDataUpdate } from "@/lib/data-update";
 import { FocusShell } from "@/components/focus-shell";
 import { MarketChart } from "@/components/market-chart";
 import { getMarketWindow } from "@/lib/market-data";
@@ -12,7 +13,7 @@ export default async function RegimePage(){
  for(const row of history){const last=runs.at(-1);if(last?.label===row.label){last.end=row.date;last.months++;}else runs.push({label:row.label,start:row.date,end:row.date,months:1});}
  const vectors=new Map(data.state_vectors?.map(v=>[v.date,v.values]));
  const current=history.filter(r=>r.label===data.current_regime);
- return <FocusShell title={"Regime detail / "+data.current_regime} asOf={data.as_of} status={["Full-history descriptive","Distance-based strength"]}>
+ return <FocusShell title={"Regime detail / "+data.current_regime} updatedAt={latestDataUpdate([data.updated_at,market.updatedAt])} status={["Full-history descriptive","Distance-based strength"]}>
  <div className="focus-columns"><div className="focus-stack">
  <Panel title="Regime history" noPad><Metrics items={[["Regime",data.current_regime],["Strength",(data.confidence*100).toFixed(1)+"%"],["Current duration",data.regime_duration_months+"M"],["Frequency",(current.length/history.length*100).toFixed(1)+"%"]]}/><MarketChart initial={market} assetControl={false} height={245} regimes={history.map(r=>({date:r.date,label:r.label,color:regimeColor(r.label)}))}/></Panel>
  <Panel title="Regime episodes / durations" meta="RECENT SPELLS" noPad><table className="data-table"><thead><tr><th>Start</th><th>End</th><th>Regime</th><th>Months</th></tr></thead><tbody>{runs.slice(-7).reverse().map(r=><tr key={r.start}><td>{r.start}</td><td>{r.end}</td><td>{r.label}</td><td>{r.months}</td></tr>)}</tbody></table></Panel>

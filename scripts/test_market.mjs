@@ -38,7 +38,7 @@ events.get("pointerdown")({button:0,clientX:400,pointerId:1});events.get("pointe
 const panned=canvas.dataset.domain;events.get("wheel")({deltaX:-35,deltaY:0,deltaMode:0,clientX:400,preventDefault(){}});flush();assert.notEqual(canvas.dataset.domain,panned);
 events.get("dblclick")({});flush();assert.equal(canvas.dataset.domain,initialDomain);assert(Number(canvas.dataset.renderedCandles)<500);engine.destroy();assert.equal(events.size,0);
 console.log("Actual canvas drag, trackpad pan, pinch-equivalent wheel zoom, normal page scroll, double-click reset, viewport-only drawing and cleanup: passed");
-const mode={KANZQUANT_DATA_MODE:"demo"}, loader=module("src/lib/market-data.ts",{"server-only":{},react:{cache:fn=>fn},"@neondatabase/serverless":{neon:()=>{throw new Error("Unexpected database call");}},"./market-math":math},{process:{env:mode}});
+const mode={KANZQUANT_DATA_MODE:"demo"}, loader=module("src/lib/market-data.ts",{"server-only":{},react:{cache:fn=>fn},"@neondatabase/serverless":{neon:()=>{throw new Error("Unexpected database call");}},"./market-math":math,"./data-update":module("src/lib/data-update.ts")},{process:{env:mode}});
 await assert.rejects(loader.getMarketWindow(),/Real database/);mode.KANZQUANT_DATA_MODE="database";await assert.rejects(loader.getMarketWindow(),/Real database/);
 if(!process.env.DATABASE_URL||process.env.KANZQUANT_DATA_MODE!=="database")throw new Error("Database-mode integration required");
 const sql=neon(process.env.DATABASE_URL),base=process.env.FOCUS_TEST_URL??"http://127.0.0.1:3001";

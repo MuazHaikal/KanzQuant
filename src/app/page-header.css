@@ -1,0 +1,17 @@
+.workspace-page-header {
+  min-width: 0;
+  margin-block-end: 14px;
+}
+
+.workspace-page-header .workspace-page-update {
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.5;
+}
+
+.focus-head .workspace-page-header,
+.equity-instrument .workspace-page-header {
+  margin-block-end: 0;
+}

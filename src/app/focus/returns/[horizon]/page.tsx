@@ -10,8 +10,8 @@ export default async function ReturnsPage({params}:{params:Promise<{horizon:stri
  const {horizon}=await params;if(!isHorizon(horizon))notFound();
  const {snapshot:data}=await getFocusData(),rows=data.neighbours.map(r=>({...r,value:r.returns.SPX?.[horizon]??null})),available=rows.filter(r=>r.value!==null),s=stats(available.map(r=>r.value!));
  const sorted=[...available].sort((a,b)=>a.value!-b.value!);
- return <FocusShell title={"Conditional returns / "+horizon.toUpperCase()} asOf={data.as_of} status={["S&P 500 · price returns","N="+s.n,"Historical analogues"]}>
- <div className="guided-next"><Link href={guidedLink(observedConditions(data)[0])}>EXPLORE HISTORICAL EVIDENCE →</Link><span>Investigate a current condition across history</span></div>
+ return <FocusShell title={"Conditional returns / "+horizon.toUpperCase()} updatedAt={data.updated_at} status={["S&P 500 · price returns","N="+s.n,"Historical analogues"]}>
+ <div className="guided-next"><Link href={guidedLink(observedConditions(data)[0])}>EXPLORE HISTORICAL EVIDENCE →</Link></div>
  <nav className="focus-tabs">{horizons.map(h=><Link className={h===horizon?"selected":""} key={h} href={"/focus/returns/"+h}>{h.toUpperCase()}</Link>)}</nav>
  <div className="focus-columns"><div className="focus-stack">
  <Panel title="Return distribution" meta="10 nearest full-state analogues" noPad><Metrics items={[["Mean",number(s.mean,"%")],["Median",number(s.median,"%")],["Hit rate",s.hit===null?"N/A":s.hit.toFixed(0)+"%"],["N",String(s.n)]]}/><Distribution values={available.map(r=>r.value!)}/><div className="focus-minor">Best {number(s.best,"%")} · Worst {number(s.worst,"%")} · Dispersion (SD) {s.std===null?"N/A":s.std.toFixed(2)+"%"}</div></Panel>

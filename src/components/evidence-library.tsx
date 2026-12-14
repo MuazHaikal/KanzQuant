@@ -1,4 +1,6 @@
 "use client";
+import { PageHeader } from "./page-header";
+import { latestDataUpdate } from "@/lib/data-update";
 import Link from "next/link";
 import {useMemo, useState} from "react";
 import {Panel} from "./ui";
@@ -15,7 +17,8 @@ export function EvidenceLibrary({studies, initial = {}}: {studies: EvidenceStudy
   function field(key: keyof EvidenceFilters, value: string) { setFilters(old => ({...old, [key]: value})); }
   function order(key: string) { setAscending(sort === key ? !ascending : ["p", "adjustedP", "title"].includes(key)); setSort(key); }
   return <div className="evidence-workspace">
-    <header className="migration-page-title"><div><h1>Evidence Library</h1><p>Browse tested setups and historical evidence.</p></div></header>
+    <PageHeader title="Evidence Library" updatedAt={latestDataUpdate(studies.map(study=>study.completedAt))}/>
+
     <section className="panel evidence-controls"><div className="evidence-intro"><span className="precomputed-badge"><Database size={13} aria-hidden="true"/>PRECOMPUTED RESEARCH</span><span>{studies.length} completed studies · read-only</span><small title="Adjusted p-value ascending, sample size descending, then existing robustness agreement. Missing adjustments follow.">Default order: adjusted p ↑ · sample n ↓</small></div>
       <div className="evidence-filters">
         <label>Universe<select value={filters.asset} onChange={e => field("asset", e.target.value)}><option value="">All stored assets</option>{[...new Set(studies.map(s => s.asset))].sort().map(s => <option key={s}>{s}</option>)}</select></label>

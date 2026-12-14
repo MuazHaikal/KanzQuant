@@ -1,7 +1,7 @@
 import { clampMarketDomain, findBar, rangeMonths, monthsBack, zoomMarketDomain, type Candle, type ComparePoint, type Interval, type MarketDomain, type MarketRange } from "./market-math";
 import { wheelIntent } from "./chart-domain";
 export type RegimeBand = { date: string; label: string; color: string };
-export type CanvasModel = { candles: Candle[]; interval: Interval; range: MarketRange; anchor?: string; latest?: number; volume: boolean; volumeMeaningful?: boolean; volumeFraction?: number; regimes: RegimeBand[]; paths?: { name: string; points: ComparePoint[] }[]; overlays?: {name:string;color:string;points:{date:string;value:number}[]}[]; bands?: {name:string;color:string;fill:string;middle:boolean;points:{date:string;upper:number;lower:number;middle:number}[]}[] };
+export type CanvasModel = { candles: Candle[]; interval: Interval; range: MarketRange; anchor?: string; latest?: number; volume: boolean; volumeMeaningful?: boolean; volumeFraction?: number; clipOverlaysToPrice?: boolean; regimes: RegimeBand[]; paths?: { name: string; points: ComparePoint[] }[]; overlays?: {name:string;color:string;points:{date:string;value:number}[]}[]; bands?: {name:string;color:string;fill:string;middle:boolean;points:{date:string;upper:number;lower:number;middle:number}[]}[] };
 const fmt = (n: number) => n.toLocaleString("en-US", { maximumFractionDigits: 2, minimumFractionDigits: 2 });
 const signed = (n: number) => (n > 0 ? "+" : "") + fmt(n);
 /** Imperative canvas controller: pointer frames never update React state or query a server. */
@@ -187,11 +187,14 @@ export class MarketCanvas {
     }
     const anchorIndex = this.model.paths ? 0 : this.model.anchor ? findBar(bars, this.model.anchor) : -1;
     if ((this.model.paths || this.model.anchor) && anchorIndex >= lo && anchorIndex <= hi) { ctx.strokeStyle = blue; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.moveTo(x(anchorIndex), top); ctx.lineTo(x(anchorIndex), bottom); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = blue; ctx.fillText(this.model.paths ? "ANCHOR 100" : "ANALOGUE " + this.model.anchor, Math.min(right - 147, Math.max(left + 4, x(anchorIndex) + 5)), top + 12); }
+    ctx.save();
+    if(this.model.clipOverlaysToPrice){ctx.beginPath();ctx.rect(left,top,plotWidth,bottom-top);ctx.clip();}
     for(const overlay of this.model.overlays??[]){
       ctx.strokeStyle=overlay.color;ctx.lineWidth=1.3;ctx.beginPath();let begun=false;
       for(const p of overlay.points){const index=findBar(bars,p.date);if(index<start||index>end)continue;if(!begun){ctx.moveTo(x(index),y(p.value));begun=true;}else ctx.lineTo(x(index),y(p.value));}
       ctx.stroke();
     }
+    ctx.restore();
     ctx.restore();
     if (volumeMax && this.model.volumeFraction !== undefined) { ctx.fillStyle = text; ctx.fillText(new Intl.NumberFormat("en", {notation: "compact"}).format(volumeMax), right + 9, h - 31 - volumeHeight + 4); }
     if (!this.model.paths && this.model.latest !== undefined && this.model.latest >= low && this.model.latest <= high) { ctx.fillStyle = accent; ctx.fillRect(right + 3, y(this.model.latest) - 9, 72, 18); ctx.fillStyle = bg; ctx.fillText(fmt(this.model.latest), right + 7, y(this.model.latest) + 4); }

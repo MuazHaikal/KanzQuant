@@ -1,4 +1,6 @@
 "use client";
+import { PageHeader } from "./page-header";
+import { latestDataUpdate } from "@/lib/data-update";
 import Link from "next/link";
 import {useMemo,useState} from "react";
 import {catalogueRows,catalogueCoverage,catalogueFreshness,type CatalogueEntry} from "@/lib/catalogue-types";
@@ -16,7 +18,8 @@ export function DataCatalogue({rows,asOf,initialQuery="",initialCategory=""}:{ro
  function order(key:string){setAscending(sort===key?!ascending:key!=="count");setSort(key);}
  function clear(){setFilters({query:"",kind:"",source:"",frequency:"",category:""});}
  return <div className="canonical-catalogue">
-  <header className="migration-page-title"><div><h1>Data Catalogue</h1><p>Available market, macro and fundamental datasets.</p></div><span className="catalogue-asof">Catalogue checked {asOf} · UTC</span></header>
+  <PageHeader title="Data Catalogue" updatedAt={latestDataUpdate(rows.map(row=>row.dataUpdatedAt))}/>
+
   <section className="panel catalogue-controls">
    <nav aria-label="Dataset categories">{kinds.map(kind=><button key={kind} aria-pressed={filters.kind===kind} onClick={()=>setFilters(old=>({...old,kind}))}>{kind||"All"}<small>{rows.filter(r=>!kind||r.kind===kind).length}</small></button>)}</nav>
    <input type="search" aria-label="Search data catalogue" placeholder="Search names, descriptions, symbols or categories…" value={filters.query} onChange={e=>setFilters(old=>({...old,query:e.target.value}))}/>
@@ -26,7 +29,7 @@ export function DataCatalogue({rows,asOf,initialQuery="",initialCategory=""}:{ro
   </section>
   <div className="catalogue-layout"><Panel title="Available Series" meta={`${filtered.length.toLocaleString("en-US")} matching / ${rows.length.toLocaleString("en-US")} datasets`} noPad>
    <div className="workstation-table-scroll catalogue-table-scroll" tabIndex={0} role="region" aria-label="Available datasets" onKeyDown={e=>{if(e.target!==e.currentTarget)return;const table=e.currentTarget;if(["ArrowDown","ArrowUp","PageDown","PageUp","Home","End"].includes(e.key)){e.preventDefault();if(e.key==="Home"||e.key==="End")table.scrollTo({top:e.key==="Home"?0:table.scrollHeight});else table.scrollBy({top:(e.key==="ArrowUp"||e.key==="PageUp"?-1:1)*(e.key.startsWith("Page")?table.clientHeight-40:49)});}}}><table className="data-table catalogue-table"><thead><tr>{[["name","Series / dataset"],["kind","Category"],["frequency","Frequency"],["from","Coverage"],["count","Observations"],["to","Freshness"],["source","Source"]].map(([key,label])=><th key={key} scope="col" aria-sort={sort===key?ascending?"ascending":"descending":"none"}><button onClick={()=>order(key)} aria-label={`Sort by ${label}${sort===key?ascending?", ascending":", descending":""}`}>{label}{sort===key?ascending?" ↑":" ↓":""}</button></th>)}</tr></thead><tbody>{filtered.map(r=>{const age=catalogueFreshness(r,asOf);return <tr key={r.id} aria-selected={detail?.id===r.id}><td><button className="catalogue-select" aria-pressed={detail?.id===r.id} onClick={()=>setSelected(r.id)}>{r.name}</button><small title={r.description}>{r.description}</small></td><td>{r.kind}<small>{r.category}</small></td><td><span className="catalogue-frequency">{r.frequency}</span></td><td>{catalogueCoverage(r)}</td><td>{Number.isFinite(r.count)?r.count.toLocaleString("en-US"):"Unavailable"}</td><td><span className={`catalogue-age ${age.tone}`} title={age.detail}>{age.label}</span><small>{/^\d{4}-/.test(r.to)?r.to:"Unavailable"}</small></td><td>{r.source}</td></tr>;})}</tbody></table>{!filtered.length&&<div className="empty-state"><p>No datasets match these filters.</p><button className="study-open" onClick={clear}>Clear filters</button></div>}</div>
-   <footer className="evidence-table-note">Stored observation age, not live-feed status. Fundamentals use reported period end; filing dates are separate.</footer>
+   <footer className="evidence-table-note">Catalogue checked {asOf} · UTC. Stored observation age, not live-feed status. Fundamentals use reported period end; filing dates are separate.</footer>
   </Panel>
   <aside className="catalogue-detail-rail">{detail&&freshness?<><Panel title="Series Details" meta={detail.kind}>
    <div className="catalogue-detail-title"><h2>{detail.name}</h2><span>{detail.category} · {detail.frequency}</span></div>

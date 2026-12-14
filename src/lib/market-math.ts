@@ -1,12 +1,21 @@
 export const intervals = ["1D", "1W", "1M", "3M", "6M", "12M"] as const;
 export const ranges = ["3M", "6M", "1Y", "3Y", "5Y", "10Y", "20Y", "MAX"] as const;
-export const assets = ["SPX", "GLD", "IEF"] as const;
+export const assets = ["SPX", "GLD", "IEF", "NDX", "USO", "UUP"] as const;
 export type Interval = typeof intervals[number];
 export type MarketRange = typeof ranges[number];
 export type Asset = typeof assets[number];
-export type Bar = { date: string; open: number; high: number; low: number; close: number; volume: number | null };
+export const marketMetadata:Record<Asset,{kind:"price-index"|"commodity-fund"|"bond-fund"|"currency-fund";description:string;tradedVolume:boolean;returnBasis:"price"|"adjusted"}>={
+ SPX:{kind:"price-index",description:"S&P 500 benchmark price index; excludes dividends; not directly tradable.",tradedVolume:false,returnBasis:"price"},
+ NDX:{kind:"price-index",description:"Nasdaq-100 benchmark price index; excludes dividends; not directly tradable. Index volume is provider-reported, not traded NDX units.",tradedVolume:false,returnBasis:"price"},
+ GLD:{kind:"commodity-fund",description:"Gold fund exposure; adjusted returns follow existing split/distribution policy.",tradedVolume:true,returnBasis:"adjusted"},
+ IEF:{kind:"bond-fund",description:"Treasury bond fund exposure; fixed-income return proxy, not a yield series.",tradedVolume:true,returnBasis:"adjusted"},
+ USO:{kind:"commodity-fund",description:"Oil exposure · USO. Fund returns, not WTI spot or a direct futures return.",tradedVolume:true,returnBasis:"adjusted"},
+ UUP:{kind:"currency-fund",description:"U.S.-dollar fund exposure · UUP; not ICE DXY.",tradedVolume:true,returnBasis:"adjusted"},
+};
+export const contextMetadata={VIXCLS:{kind:"volatility-index",unit:"Index",returnEligible:false},DGS10:{kind:"yield",unit:"%",returnEligible:false}} as const;
+export type Bar = { date: string; open: number; high: number; low: number; close: number; adjustedClose?: number | null; volume: number | null };
 export type Candle = Bar & { end: string; label: string; observations: number };
-export type MarketWindow = { asset: Asset; bars: Bar[]; first: string; latest: string; from: string; to: string };
+export type MarketWindow = { asset: Asset; bars: Bar[]; first: string; latest: string; updatedAt?: string | null; from: string; to: string };
 export type ComparePoint = { x: number; value: number; date: string; label: string };
 const iso = (date: Date) => date.toISOString().slice(0, 10);
 export function periodStart(date: string, interval: Interval): string {

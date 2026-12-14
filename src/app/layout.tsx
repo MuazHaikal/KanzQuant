@@ -19,6 +19,9 @@ import "./phase-two.css";
 import "./phase-three.css";
 import "./phase-four.css";
 import "./phase-five.css";
+import "./overview-correction.css";
+import "./workspace-hierarchy.css";
+import "./page-header.css";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -56,11 +59,11 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       <head>{/* Synchronous first-paint appearance; no third-party script or credentials. */}<script id="kanzquant-appearance" dangerouslySetInnerHTML={{__html:`try{var t=localStorage.getItem('kanzquant.theme.v1');document.documentElement.dataset.theme=t==='light'||t==='dark'?t:matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'}catch{document.documentElement.dataset.theme='dark'}`}}/></head>
       <body className="min-h-full"><AppShell dataMode={dataMode} asOf={snapshot.as_of} updatedAt={snapshot.updated_at.slice(0, 16).replace("T", " ") + "Z"} ticker={ticker} seriesCount={catalogue.length} searchItems={[
         ...equityUniverse.instruments.map(s=>({label:s.symbol+" · "+s.name,href:"/equities/"+s.symbol,kind:"Equity",keywords:s.symbol+" "+s.name})),
-        ...[["SPX","S&P 500","Index"],["GLD","Gold","ETF"],["IEF","U.S. Treasuries","ETF"]].map(([id,name,kind])=>({label:id+" · "+name,href:"/chart?series="+id,kind})),
+        ...[["SPX","S&P 500","Index"],["GLD","Gold","ETF"],["IEF","U.S. Treasuries","ETF"],["NDX","Nasdaq-100","Index"],["USO","United States Oil Fund","Fund"],["UUP","U.S. Dollar Bullish Fund","Fund"]].map(([id,name,kind])=>({label:id+" · "+name,href:"/chart?series="+id,kind})),
         ...factors.map(f=>({label:f[0].toUpperCase()+f.slice(1),href:"/focus/factor/"+f,kind:"Factor"})),
         ...catalogue.map(s=>({label:s.name+" · "+s.externalId,href:"/chart?series="+encodeURIComponent(s.externalId),kind:"Macro",keywords:s.category+" "+snapshot.features.filter(f=>f.source===s.externalId).map(f=>f.group+" "+f.description).join(" ")})),
         ...(snapshot.state_vectors??[]).filter(v=>v.date<snapshot.as_of).map(v=>({label:v.date,href:"/focus/analogue/"+v.date,kind:"Historical date"})),
-        ...[["Overview","/"],["Equities","/equities"],["Equity Screener","/equities/screener"],["Evidence Library","/evidence"],["Chart Explorer","/chart"],["Indicators","/macro"],["Historical Analogues","/similarity"],["Market Environment","/regimes"],["Forecastability","/research/forecast"],["Data Catalogue","/data"],["Market History","/focus/market"]].map(([label,href])=>({label,href,kind:"Module"}))
+        ...[["Overview","/"],["Equities","/equities"],["Equity Screener","/equities/screener"],["Industry Overview","/industry-overview"],["Evidence Library","/evidence"],["Chart Explorer","/chart"],["Indicators","/macro"],["Historical Analogues","/similarity"],["Market Environment","/regimes"],["Forecastability","/research/forecast"],["Data Catalogue","/data"],["Market History","/focus/market"]].map(([label,href])=>({label,href,kind:"Module"}))
       ]}>{children}</AppShell></body>
     </html>
   );
