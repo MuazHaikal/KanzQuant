@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown, ExternalLink } from "lucide-react";
 import {
   formatIndustryMarketSize, sortIndustryEstimates,
   type IndustryEstimate, type IndustrySort, type IndustrySortColumn,
@@ -12,6 +12,14 @@ const sortColumns = [
   ["marketSize", "Market Size"],
   ["cagrEstimate", "CAGR (Estimate)"],
 ] as const;
+
+const shortPublisherNames: Readonly<Record<string, string>> = {
+  "The Business Research Company": "TBRC",
+  "Grand View Research": "Grand View",
+  "Mordor Intelligence": "Mordor",
+  "Fortune Business Insights": "Fortune",
+  "IMARC Group": "IMARC",
+};
 
 const cagrFormat = new Intl.NumberFormat("en-US", {
   minimumFractionDigits: 1,
@@ -59,8 +67,10 @@ export function IndustryTable({ rows }: { rows: IndustryEstimate[] }) {
               <td>{cagrFormat.format(row.cagrEstimate)}%</td>
               <td>{row.forecastStartYear}–{row.forecastEndYear}</td>
               <td className="industry-source">
-                <a href={row.sourceUrl} target="_blank" rel="noopener noreferrer">
-                  {row.sourceName}
+                <a href={row.sourceUrl} target="_blank" rel="noopener noreferrer" title={row.sourceName}>
+                  <span className="industry-source-full">{row.sourceName}</span>
+                  <span className="industry-source-short">{shortPublisherNames[row.sourceName] ?? row.sourceName}</span>
+                  <ExternalLink size={11} aria-hidden="true" />
                 </a>
               </td>
             </tr>
