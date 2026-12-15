@@ -63,14 +63,22 @@
   display: inline-flex;
   align-items: baseline;
   gap: 3px;
+  color: #60A5FA;
+  font-weight: 400;
   text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 55%, transparent);
+  text-decoration-thickness: 1px;
   text-underline-offset: 2px;
+}
+
+:root[data-theme="light"] .industry-source a {
+  color: #2563EB;
 }
 
 .industry-source a svg {
   align-self: center;
   flex: none;
-  color: var(--muted);
+  color: currentColor;
 }
 
 .industry-source-short {
@@ -90,7 +98,6 @@
 }
 
 .industry-table th[aria-sort] svg,
-.industry-source a:hover,
 .industry-table button:hover {
   color: var(--teal);
 }
@@ -184,12 +191,6 @@
   .industry-source a {
     align-items: center;
     white-space: nowrap;
-    text-decoration: none;
-  }
-
-  .industry-source a:hover,
-  .industry-source a:focus-visible {
-    text-decoration: underline;
   }
 
   .industry-source-full {
