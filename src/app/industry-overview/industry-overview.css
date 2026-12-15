@@ -8,16 +8,6 @@
   overflow-x: auto;
 }
 
-.industry-sector {
-  max-width: 100%;
-  margin-block-end: 8px;
-  padding: 5px 8px;
-  border: 0;
-  background: var(--surface);
-  color: var(--text);
-  font: inherit;
-}
-
 .industry-table {
   width: 100%;
   min-width: 680px;
@@ -76,35 +66,112 @@
 }
 
 @media (max-width: 700px) {
-  .industry-table {
-    min-width: 560px;
+  .canonical-migration-shell:has(.industry-overview) {
+    --shell-bar: 44px;
   }
 
-  .industry-table th,
-  .industry-table td,
-  .industry-table tr > :nth-child(5) {
-    padding: 7px 6px;
+  .shell:has(.industry-overview) .topbar {
+    gap: 5px;
+    padding-inline-end: 6px;
+  }
+
+  .shell:has(.industry-overview) .topbar .brand {
+    font-size: 16px;
+  }
+
+  .shell:has(.industry-overview) .global-search {
+    min-width: 0;
+  }
+
+  .shell:has(.industry-overview) .global-search input {
+    height: 28px;
+    padding-inline: 25px 6px;
+  }
+
+  .shell:has(.industry-overview) .global-search-icon {
+    left: 7px;
+    top: 7px;
+    width: 13px;
+    height: 13px;
+  }
+
+  .shell:has(.industry-overview) .topbar :is(.help-control, .appearance) {
+    width: 26px;
+    min-width: 26px;
+    height: 26px;
+    padding: 4px;
+  }
+
+  .shell:has(.industry-overview) .mobile-nav-toggle {
+    top: 9px;
+    height: 26px;
+  }
+
+  .shell:has(.industry-overview) .research-nav.nav-drawer {
+    height: calc(100dvh - var(--shell-bar));
+  }
+
+  .industry-overview .workspace-page-header {
+    margin-block-end: 7px;
+  }
+
+  .industry-overview .page-title {
+    font-size: 18px;
+    line-height: 1.2;
+  }
+
+  .industry-overview .workspace-page-update {
+    margin-block-start: 1px;
+    font-size: 11px;
+    line-height: 1.35;
+  }
+
+  .industry-table {
+    min-width: 0;
+    table-layout: fixed;
+    font-size: 12px;
+    line-height: 1.3;
+  }
+
+  .industry-table thead th {
+    font-size: 11px;
+    white-space: normal;
+  }
+
+  .industry-table :is(th, td) {
+    padding: 5px 5px;
+    vertical-align: middle;
+  }
+
+  .industry-table tr > :is(:nth-child(2), :nth-child(5)) {
+    display: none;
   }
 
   .industry-table tr > :first-child {
     position: sticky;
     inset-inline-start: 0;
     z-index: 1;
-    width: 128px;
-    min-width: 128px;
-    max-width: 128px;
+    width: 43%;
     background: var(--bg);
     white-space: normal;
+    overflow-wrap: anywhere;
   }
 
-  .industry-source a {
-    max-inline-size: 15ch;
-    white-space: normal;
+  .industry-table tr > :nth-child(4) {
+    width: 27%;
   }
-}
 
-@media (max-width: 380px) {
-  .shell:has(.industry-overview) .topbar .global-search {
-    min-width: 0;
+  .industry-table button {
+    gap: 2px;
+    justify-content: flex-end;
+  }
+
+  .industry-table button svg {
+    width: 10px;
+    height: 10px;
+  }
+
+  .industry-table th:not([aria-sort]) button svg {
+    display: none;
   }
 }
