@@ -8,14 +8,25 @@
   overflow-x: auto;
 }
 
+.industry-sector {
+  max-width: 100%;
+  margin-block-end: 8px;
+  padding: 5px 8px;
+  border: 0;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+
 .industry-table {
   width: 100%;
   min-width: 680px;
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
   font-size: 13px;
 }
 
-.industry-table thead {
+.industry-table thead th {
   border-bottom: 1px solid var(--line);
   color: var(--muted);
 }
@@ -42,15 +53,13 @@
 }
 
 .industry-table button,
-.industry-source a,
-.industry-method summary {
+.industry-source a {
   display: inline-flex;
   align-items: center;
   gap: 5px;
 }
 
-.industry-table button,
-.industry-method summary {
+.industry-table button {
   cursor: pointer;
 }
 
@@ -66,27 +75,36 @@
   color: var(--teal);
 }
 
-.industry-method {
-  display: inline;
-  margin-inline-start: 8px;
+@media (max-width: 700px) {
+  .industry-table {
+    min-width: 560px;
+  }
+
+  .industry-table th,
+  .industry-table td,
+  .industry-table tr > :nth-child(5) {
+    padding: 7px 6px;
+  }
+
+  .industry-table tr > :first-child {
+    position: sticky;
+    inset-inline-start: 0;
+    z-index: 1;
+    width: 128px;
+    min-width: 128px;
+    max-width: 128px;
+    background: var(--bg);
+    white-space: normal;
+  }
+
+  .industry-source a {
+    max-inline-size: 15ch;
+    white-space: normal;
+  }
 }
 
-.industry-method summary {
-  vertical-align: middle;
-}
-
-.industry-method summary::-webkit-details-marker {
-  display: none;
-}
-
-.industry-method > div {
-  max-width: 27ch;
-  padding-top: 6px;
-  color: var(--muted);
-  font-size: 12px;
-  white-space: normal;
-}
-
-.industry-method p {
-  margin: 5px 0 0;
+@media (max-width: 380px) {
+  .shell:has(.industry-overview) .topbar .global-search {
+    min-width: 0;
+  }
 }

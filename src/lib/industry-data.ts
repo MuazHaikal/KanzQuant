@@ -1,18 +1,34 @@
 import "server-only";
-import estimates from "../../data/industry-estimates.json";
+import snapshot from "../../data/industry-estimates-2026-12-15.json";
 import type { IndustryEstimate } from "./industry-estimates";
 
-const records = estimates as IndustryEstimate[];
-
-/** Append revisions with a new id and a UTC update date. Keep seriesId stable for the market definition and geography. */
-export function getIndustryEstimates(geography: string) {
-  const latest = new Map<string, IndustryEstimate>();
-  for (const row of records) {
-    if (row.geography !== geography) continue;
-    const previous = latest.get(row.seriesId);
-    if (!previous || (row.lastUpdatedAt ?? "") >= (previous.lastUpdatedAt ?? "")) {
-      latest.set(row.seriesId, row);
-    }
+// The legacy industry-estimates.json retains the earlier revisions.
+// Point to a new dated snapshot only after the full research batch has been reviewed and saved.
+export function getIndustryOverview() {
+  const { records, recordCount, researchDate, updatedAsAt, verificationSummary } = snapshot;
+  const seriesIds = records.map(row => `${row.id}-${row.geography.toLowerCase()}`);
+  if (researchDate !== updatedAsAt ||
+    recordCount !== records.length ||
+    new Set(seriesIds).size !== recordCount ||
+    verificationSummary.endpointChecksPassed !== recordCount ||
+    records.some(row => !row.lastVerifiedAt || !row.lastUpdatedAt ||
+      Math.abs(row.cagrDifferencePercentagePoints) > row.validationTolerancePercentagePoints)
+  ) {
+    throw new Error("Cannot publish an incomplete industry snapshot.");
   }
-  return [...latest.values()];
+
+  // Only table fields cross the server-client boundary. Source dates and validation stay in the snapshot.
+  const rows: IndustryEstimate[] = records.map((row, index) => ({
+    id: seriesIds[index],
+    industryName: row.industryName,
+    sector: row.sector,
+    marketSize: row.marketSize,
+    marketSizeYear: row.marketSizeYear,
+    cagrEstimate: row.cagrEstimate,
+    forecastStartYear: row.forecastStartYear,
+    forecastEndYear: row.forecastEndYear,
+    sourceName: row.sourceName,
+    sourceUrl: row.sourceUrl,
+  }));
+  return { rows, updatedAt: researchDate };
 }
