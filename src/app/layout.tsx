@@ -57,7 +57,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <head>{/* Synchronous first-paint appearance; no third-party script or credentials. */}<script id="kanzquant-appearance" dangerouslySetInnerHTML={{__html:`try{var t=localStorage.getItem('kanzquant.theme.v1');document.documentElement.dataset.theme=t==='light'||t==='dark'?t:matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'}catch{document.documentElement.dataset.theme='dark'}`}}/></head>
-      <body className="min-h-full"><AppShell dataMode={dataMode} asOf={snapshot.as_of} updatedAt={snapshot.updated_at.slice(0, 16).replace("T", " ") + "Z"} ticker={ticker} seriesCount={catalogue.length} searchItems={[
+      <body className="min-h-full"><AppShell dataMode={dataMode} asOf={snapshot.as_of} updatedAt={snapshot.updated_at.slice(0, 16).replace("T", " ") + "Z"} ticker={ticker} searchItems={[
         ...equityUniverse.instruments.map(s=>({label:s.symbol+" · "+s.name,href:"/equities/"+s.symbol,kind:"Equity",keywords:s.symbol+" "+s.name})),
         ...[["SPX","S&P 500","Index"],["GLD","Gold","ETF"],["IEF","U.S. Treasuries","ETF"],["NDX","Nasdaq-100","Index"],["USO","United States Oil Fund","Fund"],["UUP","U.S. Dollar Bullish Fund","Fund"]].map(([id,name,kind])=>({label:id+" · "+name,href:"/chart?series="+id,kind})),
         ...factors.map(f=>({label:f[0].toUpperCase()+f.slice(1),href:"/focus/factor/"+f,kind:"Factor"})),

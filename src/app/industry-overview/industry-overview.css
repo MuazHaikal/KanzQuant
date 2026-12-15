@@ -139,10 +139,6 @@
     padding: 4px;
   }
 
-  .shell:has(.industry-overview) .research-nav.nav-drawer {
-    height: calc(100dvh - var(--shell-bar));
-  }
-
   .industry-overview .page-title {
     font-size: 17px;
   }

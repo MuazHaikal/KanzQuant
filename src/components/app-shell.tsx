@@ -10,9 +10,9 @@ import { GlobalSearch, type SearchItem } from "./global-search";
 
 export type ShellTicker = [label: string, value: string, delta: string, tone: "up" | "down" | "warn"];
 
-export function AppShell({ children, dataMode, asOf, updatedAt, ticker, seriesCount, searchItems }: {
+export function AppShell({ children, dataMode, asOf, updatedAt, ticker, searchItems }: {
   children: React.ReactNode; dataMode: "demo" | "database"; asOf: string; updatedAt: string;
-  ticker: ShellTicker[]; seriesCount: number;
+  ticker: ShellTicker[];
   searchItems: SearchItem[];
 }) {
   const path=usePathname(),composition=path==="/"||path==="/chart"||path.startsWith("/research/forecast");
@@ -28,7 +28,7 @@ export function AppShell({ children, dataMode, asOf, updatedAt, ticker, seriesCo
     <div className="ticker" aria-label="Current market metrics" hidden>
       {ticker.map(([label,value,delta,tone]) => <div className="ticker-item" key={label}><span className="ticker-label">{label==="REGIME"?"Market state":humanName(label)}</span><span className="ticker-value">{value} <small className={`delta-${tone}`}>{delta}</small></span></div>)}
     </div>
-    <ResearchNavigation count={seriesCount}/>
+    <ResearchNavigation/>
     <main className="main" id="workspace-main">{children}</main>
   </div>;
 }
