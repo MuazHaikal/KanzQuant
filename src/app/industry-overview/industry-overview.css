@@ -8,22 +8,37 @@
   overflow-x: auto;
 }
 
+.canonical-migration-shell:has(.industry-overview) {
+  --shell-bar: 48px;
+}
+
+.industry-overview .workspace-page-header {
+  margin-block-end: 7px;
+}
+
+.industry-overview .page-title {
+  font-size: 20px;
+  line-height: 1.2;
+}
+
 .industry-table {
   width: 100%;
-  min-width: 680px;
+  min-width: 600px;
   border-collapse: separate;
   border-spacing: 0;
-  font-size: 13px;
+  font-size: 12px;
+  line-height: 1.3;
 }
 
 .industry-table thead th {
   border-bottom: 1px solid var(--line);
   color: var(--muted);
+  font-size: 11px;
 }
 
 .industry-table th,
 .industry-table td {
-  padding: 13px 12px;
+  padding: 6px 8px;
   text-align: left;
   vertical-align: top;
   white-space: nowrap;
@@ -38,23 +53,25 @@
   font-variant-numeric: tabular-nums;
 }
 
-.industry-table tr > :nth-child(5) {
-  padding-inline-start: 24px;
+.industry-table tr > :first-child,
+.industry-table tr > :last-child {
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
-.industry-table button,
 .industry-source a {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
 .industry-table button {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
   cursor: pointer;
 }
 
-.industry-table button svg,
-.industry-source svg {
+.industry-table button svg {
   color: var(--muted);
   flex: none;
 }
@@ -67,7 +84,7 @@
 
 @media (max-width: 700px) {
   .canonical-migration-shell:has(.industry-overview) {
-    --shell-bar: 44px;
+    --shell-bar: 42px;
   }
 
   .shell:has(.industry-overview) .topbar {
@@ -103,7 +120,7 @@
   }
 
   .shell:has(.industry-overview) .mobile-nav-toggle {
-    top: 9px;
+    top: 8px;
     height: 26px;
   }
 
@@ -111,13 +128,8 @@
     height: calc(100dvh - var(--shell-bar));
   }
 
-  .industry-overview .workspace-page-header {
-    margin-block-end: 7px;
-  }
-
   .industry-overview .page-title {
-    font-size: 18px;
-    line-height: 1.2;
+    font-size: 17px;
   }
 
   .industry-overview .workspace-page-update {
@@ -127,23 +139,21 @@
   }
 
   .industry-table {
-    min-width: 0;
+    min-width: 354px;
     table-layout: fixed;
-    font-size: 12px;
-    line-height: 1.3;
+    font-size: 11px;
+    line-height: 1.25;
   }
 
   .industry-table thead th {
-    font-size: 11px;
     white-space: normal;
   }
 
   .industry-table :is(th, td) {
-    padding: 5px 5px;
-    vertical-align: middle;
+    padding: 2px 4px;
   }
 
-  .industry-table tr > :is(:nth-child(2), :nth-child(5)) {
+  .industry-table tr > :nth-child(2) {
     display: none;
   }
 
@@ -151,14 +161,16 @@
     position: sticky;
     inset-inline-start: 0;
     z-index: 1;
-    width: 43%;
+    width: 30%;
     background: var(--bg);
-    white-space: normal;
-    overflow-wrap: anywhere;
   }
 
   .industry-table tr > :nth-child(4) {
-    width: 27%;
+    width: 20%;
+  }
+
+  .industry-table tr > :nth-child(5) {
+    width: 32%;
   }
 
   .industry-table button {

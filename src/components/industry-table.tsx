@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowDown, ArrowUp, ArrowUpDown, ExternalLink } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
 import {
   formatIndustryMarketSize, sortIndustryEstimates,
   type IndustryEstimate, type IndustrySort, type IndustrySortColumn,
@@ -60,7 +60,7 @@ export function IndustryTable({ rows }: { rows: IndustryEstimate[] }) {
               <td>{row.forecastStartYear}–{row.forecastEndYear}</td>
               <td className="industry-source">
                 <a href={row.sourceUrl} target="_blank" rel="noopener noreferrer">
-                  {row.sourceName}<ExternalLink size={12} aria-hidden="true" />
+                  {row.sourceName}
                 </a>
               </td>
             </tr>
