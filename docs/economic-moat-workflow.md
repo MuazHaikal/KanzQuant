@@ -2,6 +2,8 @@
 
 On the first business day of each month in Kuala Lumpur, invoke the repository's [Economic Moat skill](../.agents/skills/kanzquant-economic-moat/SKILL.md). Use the last released snapshot as the comparison point and save the candidate, private screening audit and review report under `data/moat-private/`. This directory is ignored by Git. Use current primary filings and independent evidence. Keep insufficient scores null and document the reason for every changed score. Validate and review the full replacement coverage list so removed listings leave the current view while their prior assessments remain available internally.
 
+Rubric v1.1 explicitly permits supported qualitative assessments. When changing the methodology, record the scope and version in the private review, identify which scores changed because of the revised evidentiary interpretation, and preserve all prior snapshots. In a focused release, the snapshot version identifies the rubric used for the reassessed rows. Carried-forward rows retain their previous assessments and evidence.
+
 ## Checkpoint sequential research
 
 Keep a dated private directory under `data/moat-private/`. Save `plan.json` with the SHA-256 of the last published candidate as `baseline_digest` and an ordered array of ticker arrays as `batches`. Use alphabetical ticker order and groups of five by default. Use groups of one or two for complex names. If current eligibility requires excluding a previously covered listing, record its ticker and reason in the private plan's `withheld` object and reconcile the removal in the release dry run.
