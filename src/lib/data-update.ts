@@ -22,7 +22,7 @@ export function latestDataUpdate(values: Iterable<UpdateDate>): string | null {
 }
 
 const updateDateFormat = new Intl.DateTimeFormat("en-GB", {
-  day: "numeric",
+  day: "2-digit",
   month: "short",
   year: "numeric",
   timeZone: "UTC",

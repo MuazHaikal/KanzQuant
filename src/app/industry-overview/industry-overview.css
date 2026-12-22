@@ -8,19 +8,6 @@
   overflow-x: auto;
 }
 
-.canonical-migration-shell:has(.industry-overview, .moat-overview, .moat-detail) {
-  --shell-bar: 48px;
-}
-
-.industry-overview .workspace-page-header {
-  margin-block-end: 7px;
-}
-
-.industry-overview .page-title {
-  font-size: 20px;
-  line-height: 1.2;
-}
-
 .industry-table {
   width: 100%;
   min-width: 600px;
@@ -48,7 +35,7 @@
   font-weight: 600;
 }
 
-.industry-table tr > :nth-child(n + 2):nth-child(-n + 4) {
+.industry-table:not(.moat-table) tr > :nth-child(n + 2):nth-child(-n + 4) {
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
@@ -103,54 +90,8 @@
 }
 
 @media (max-width: 700px) {
-  .canonical-migration-shell:has(.industry-overview, .moat-overview, .moat-detail) {
-    --shell-bar: 42px;
-  }
-
-  .shell:has(.industry-overview, .moat-overview, .moat-detail) .topbar {
-    gap: 5px;
-    padding-inline-end: 6px;
-  }
-
-  .shell:has(.industry-overview, .moat-overview, .moat-detail) .topbar .brand {
-    font-size: 16px;
-  }
-
-  .shell:has(.industry-overview, .moat-overview, .moat-detail) .global-search {
-    min-width: 0;
-  }
-
-  .shell:has(.industry-overview, .moat-overview, .moat-detail) .global-search input {
-    height: 28px;
-    padding-inline: 25px 6px;
-  }
-
-  .shell:has(.industry-overview, .moat-overview, .moat-detail) .global-search-icon {
-    left: 7px;
-    top: 7px;
-    width: 13px;
-    height: 13px;
-  }
-
-  .shell:has(.industry-overview, .moat-overview, .moat-detail) .topbar :is(.help-control, .appearance) {
-    width: 26px;
-    min-width: 26px;
-    height: 26px;
-    padding: 4px;
-  }
-
-  .industry-overview .page-title {
-    font-size: 17px;
-  }
-
-  .industry-overview .workspace-page-update {
-    margin-block-start: 1px;
-    font-size: 11px;
-    line-height: 1.35;
-  }
-
   .industry-table {
-    min-width: 366px;
+    min-width: 348px;
     table-layout: fixed;
     font-size: 11px;
     line-height: 1.25;
@@ -164,7 +105,7 @@
     padding: 3px 4px;
   }
 
-  .industry-table tr > :nth-child(2) {
+  .industry-table:not(.moat-table) tr > :nth-child(2) {
     display: none;
   }
 
@@ -176,11 +117,11 @@
     background: var(--bg);
   }
 
-  .industry-table tr > :nth-child(4) {
+  .industry-table:not(.moat-table) tr > :nth-child(4) {
     width: 20%;
   }
 
-  .industry-table tr > :nth-child(5) {
+  .industry-table:not(.moat-table) tr > :nth-child(5) {
     width: 34%;
   }
 

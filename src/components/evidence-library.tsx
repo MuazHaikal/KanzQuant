@@ -5,7 +5,7 @@ import Link from "next/link";
 import {useMemo, useState} from "react";
 import {Panel} from "./ui";
 import {EvidenceStatus} from "./evidence-status";
-import {ArrowUpRight,Database,Info} from "lucide-react";
+import {ArrowUpRight,Info} from "lucide-react";
 import {filterStudies, numberText, pText, stateText, type EvidenceFilters, type EvidenceStudy} from "@/lib/evidence";
 
 export function EvidenceLibrary({studies, initial = {}}: {studies: EvidenceStudy[]; initial?: Partial<EvidenceFilters>}) {
@@ -19,7 +19,7 @@ export function EvidenceLibrary({studies, initial = {}}: {studies: EvidenceStudy
   return <div className="evidence-workspace">
     <PageHeader title="Evidence Library" updatedAt={latestDataUpdate(studies.map(study=>study.completedAt))}/>
 
-    <section className="panel evidence-controls"><div className="evidence-intro"><span className="precomputed-badge"><Database size={13} aria-hidden="true"/>PRECOMPUTED RESEARCH</span><span>{studies.length} completed studies · read-only</span><small title="Adjusted p-value ascending, sample size descending, then existing robustness agreement. Missing adjustments follow.">Default order: adjusted p ↑ · sample n ↓</small></div>
+    <section className="panel evidence-controls">
       <div className="evidence-filters">
         <label>Universe<select value={filters.asset} onChange={e => field("asset", e.target.value)}><option value="">All stored assets</option>{[...new Set(studies.map(s => s.asset))].sort().map(s => <option key={s}>{s}</option>)}</select></label>
         <label>Theme<select value={filters.theme} onChange={e => field("theme", e.target.value)}><option value="">All themes</option>{themes.map(t => <option key={t}>{t}</option>)}</select></label>

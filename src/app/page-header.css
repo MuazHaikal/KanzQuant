@@ -1,6 +1,14 @@
 .workspace-page-header {
   min-width: 0;
-  margin-block-end: 14px;
+  margin-block-end: 10px;
+}
+
+.main .workspace-page-header .page-title {
+  margin: 0;
+  font-size: clamp(18px, 1rem + 0.5vw, 22px);
+  font-weight: 600;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
 }
 
 .workspace-page-header .workspace-page-update {
@@ -8,10 +16,20 @@
   color: var(--muted);
   font-size: 12px;
   font-weight: 400;
-  line-height: 1.5;
+  line-height: 1.4;
 }
 
 .focus-head .workspace-page-header,
 .equity-instrument .workspace-page-header {
   margin-block-end: 0;
+}
+
+@media (max-width: 700px) {
+  .workspace-page-header {
+    margin-block-end: 8px;
+  }
+
+  .workspace-page-header .workspace-page-update {
+    font-size: 11px;
+  }
 }

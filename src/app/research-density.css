@@ -1,0 +1,156 @@
+.canonical-migration-shell {
+  --shell-bar: 48px;
+  --research-cell-block: 5px;
+  --research-cell-inline: 8px;
+}
+
+.canonical-migration-shell .topbar {
+  gap: 8px;
+}
+
+.canonical-migration-shell .topbar .brand {
+  font-size: 20px;
+}
+
+.canonical-migration-shell .global-search {
+  min-width: 0;
+}
+
+.canonical-migration-shell .global-search input {
+  height: 30px;
+  font-size: 12px;
+  padding-inline: 29px 8px;
+}
+
+.canonical-migration-shell .global-search-icon {
+  inset-inline-start: 9px;
+  top: 8px;
+  width: 14px;
+  height: 14px;
+}
+
+.canonical-migration-shell .workspace-skip-link {
+  inset-inline-start: 8px;
+}
+
+.canonical-migration-shell .main :is(.data-table, .industry-table) {
+  font-variant-numeric: tabular-nums;
+}
+
+.canonical-migration-shell .main :is(.data-table, .industry-table) a {
+  color: #60a5fa;
+}
+
+:root[data-theme="light"] .canonical-migration-shell .main :is(.data-table, .industry-table) a {
+  color: #2563eb;
+}
+
+.canonical-migration-shell .main :is(.data-table, .industry-table) a:hover {
+  text-decoration: underline;
+}
+
+/* Fit tabular data to its contents. Wide research comparisons retain local scrolling. */
+.main :is(.evidence-workspace .evidence-table, .discovery-workspace .discovery-table,
+  .canonical-screener .screener-results-scroll .data-table, .canonical-catalogue .catalogue-table) {
+  min-width: 100%;
+}
+
+.main :is(.evidence-workspace .evidence-table, .discovery-workspace .discovery-table,
+  .canonical-screener .screener-results-scroll .data-table, .canonical-catalogue .catalogue-table) :is(th, td) {
+  height: auto;
+  padding: var(--research-cell-block) var(--research-cell-inline);
+  font-size: 12px;
+  line-height: 1.35;
+  vertical-align: middle;
+}
+
+.main :is(.evidence-workspace .evidence-table, .discovery-workspace .discovery-table,
+  .canonical-screener .screener-results-scroll .data-table, .canonical-catalogue .catalogue-table) thead :is(th, button) {
+  white-space: normal;
+  font-size: 11px;
+}
+
+.canonical-catalogue .catalogue-table :is(th, td):first-child {
+  min-width: 10rem;
+}
+
+.main .experiments-grid {
+  grid-template-columns: minmax(0, 1.5fr) minmax(260px, 360px);
+}
+
+@media (max-width: 700px) {
+  .canonical-migration-shell {
+    --shell-bar: 44px;
+    --research-cell-block: 4px;
+    --research-cell-inline: 5px;
+  }
+
+  .canonical-migration-shell .topbar {
+    gap: 5px;
+    padding-inline-end: 6px;
+  }
+
+  .canonical-migration-shell .topbar .brand {
+    font-size: 16px;
+  }
+
+  .canonical-migration-shell .global-search input {
+    height: 28px;
+    padding-inline: 25px 6px;
+  }
+
+  .canonical-migration-shell .global-search-icon {
+    inset-inline-start: 7px;
+    top: 7px;
+  }
+
+  .canonical-migration-shell .topbar :is(.help-control, .appearance) {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 28px;
+    min-width: 28px;
+    height: 28px;
+    padding: 0;
+  }
+
+  .canonical-migration-shell .topbar :is(.help-control, .appearance) svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  .canonical-migration-shell .main {
+    padding: 10px 10px 16px;
+    scroll-margin-top: var(--shell-bar);
+  }
+
+  .canonical-migration-shell .main .panel-head {
+    gap: 6px;
+    padding: 6px 8px;
+  }
+
+  .canonical-migration-shell .main .data-table :is(th, td) {
+    padding: var(--research-cell-block) var(--research-cell-inline);
+    line-height: 1.35;
+    vertical-align: middle;
+  }
+
+  .main :is(.discovery-controls, .catalogue-controls, .evidence-controls) {
+    gap: 6px;
+    padding: 8px;
+    margin-block-end: 8px;
+  }
+
+  .main :is(.discovery-controls, .catalogue-controls) nav {
+    flex-wrap: wrap;
+  }
+
+  .main :is(.discovery-controls, .catalogue-controls) input {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .main .experiments-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

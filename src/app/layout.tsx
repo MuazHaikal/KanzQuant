@@ -22,6 +22,7 @@ import "./phase-five.css";
 import "./overview-correction.css";
 import "./workspace-hierarchy.css";
 import "./page-header.css";
+import "./research-density.css";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",

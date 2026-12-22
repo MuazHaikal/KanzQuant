@@ -3,7 +3,6 @@ import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/page-header";
 import { getMoatDetails } from "@/lib/moat-data";
 import { moatComponents } from "@/lib/moat-types";
-import "../../industry-overview/industry-overview.css";
 import "../moat.css";
 
 export default async function EconomicMoatDetail({ params }: { params: Promise<{ ticker: string }> }) {

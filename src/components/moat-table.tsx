@@ -37,7 +37,7 @@ function MoatHeading({ column, label, definition, sorted, descending, onSort }: 
       <div className="moat-heading">
         <button type="button" aria-describedby={definition ? id : undefined} onClick={() => onSort(column)}
           onFocus={event => { if (event.currentTarget.matches(":focus-visible")) show(); }} onBlur={hide}>
-          {label}<Icon size={12} aria-hidden="true" />
+          <span>{label}</span><Icon size={12} aria-hidden="true" />
         </button>
         {definition && <>
           <button type="button" className="moat-info" aria-label={label + " definition"} aria-describedby={id}

@@ -1,14 +1,6 @@
-.moat-overview .workspace-page-header {
-  margin-block-end: 7px;
-}
-
-.moat-overview .page-title {
-  font-size: 20px;
-  line-height: 1.2;
-}
-
 .industry-table.moat-table {
-  min-width: 630px;
+  min-width: 344px;
+  table-layout: fixed;
 }
 
 .moat-table .moat-heading {
@@ -18,13 +10,35 @@
   gap: 4px;
 }
 
-.moat-table tr > :nth-child(n + 2) {
+.industry-table.moat-table :is(th, td) {
   text-align: center;
+  vertical-align: middle;
   font-variant-numeric: tabular-nums;
+}
+
+.industry-table.moat-table tr > :first-child {
+  width: 7rem;
+  text-align: start;
 }
 
 .moat-table tr > :first-child .moat-heading {
   justify-content: flex-start;
+  white-space: nowrap;
+}
+
+.moat-table .moat-heading > button:first-child {
+  justify-content: center;
+  text-align: center;
+  line-height: 1.2;
+  white-space: normal;
+}
+
+.moat-table th:first-child .moat-heading > button:first-child {
+  white-space: nowrap;
+}
+
+.moat-table .moat-heading > button:focus-visible {
+  outline-offset: -1px;
 }
 
 .moat-overview a, .moat-detail a {
@@ -95,16 +109,60 @@
   color: var(--muted);
 }
 
-@media (max-width: 700px) {
-  .moat-overview .page-title { font-size: 17px; }
-  .moat-overview .workspace-page-update { font-size: 11px; }
-  .industry-table.moat-table { table-layout: auto; min-width: 660px; }
-  .industry-table.moat-table tr > :nth-child(2) { display: table-cell; }
-  .industry-table.moat-table tr > :first-child { width: auto; }
-  .industry-table.moat-table tr > :is(:nth-child(4), :nth-child(5)) { width: auto; }
+@media (any-pointer: coarse), (max-width: 700px) {
+  .moat-table button.moat-info {
+    display: inline-grid;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    place-items: center;
+  }
+
+  .moat-table th button.moat-info svg {
+    display: block;
+    width: 13px;
+    height: 13px;
+  }
 }
 
-@media (any-pointer: coarse), (max-width: 700px) {
-  .moat-table button.moat-info { display: inline-flex; padding: 4px; }
-  .moat-table th button.moat-info svg { display: block; width: 15px; height: 15px; }
+@media (max-width: 700px) {
+  .industry-table.moat-table {
+    font-size: 12px;
+  }
+
+  .industry-table.moat-table thead th {
+    font-size: 11px;
+  }
+
+  .industry-table.moat-table :is(th, td) {
+    padding: 4px 2px;
+  }
+
+  .industry-table.moat-table tr > :first-child {
+    width: 48px;
+    padding-inline-start: 3px;
+  }
+
+  .moat-table th:not(:first-child) .moat-heading {
+    position: relative;
+    display: grid;
+    grid-template-rows: minmax(27px, auto) 24px;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    gap: 0;
+  }
+
+  .moat-table th:not(:first-child) .moat-heading > button:first-child {
+    width: 100%;
+    min-height: 27px;
+    align-self: stretch;
+    padding: 0;
+    text-wrap: balance;
+  }
+
+  .moat-table th:not(:first-child)[aria-sort] .moat-heading > button:first-child svg {
+    position: absolute;
+    inset-inline-start: 3px;
+    inset-block-end: 7px;
+  }
 }

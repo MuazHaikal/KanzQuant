@@ -16,6 +16,15 @@ Use the repository-scoped [quantmelayu-video-production skill](.agents/skills/qu
 
 Use the [kanzquant-economic-moat skill](.agents/skills/kanzquant-economic-moat/SKILL.md) for monthly research, validation and publication.
 
+## KanzQuant responsive research design
+
+- Keep KanzQuant’s existing fonts, colours and navigation. Use compact, responsive typography, navigation, icons and table spacing that retain readability, contrast and keyboard/touch access.
+- Use the shared PageHeader on each research or data page. Show one page title followed immediately by muted, normal-weight “Updated as at: DD MMM YYYY” text around 11–12px. Use the latest persisted successful update of the datasets shown. Keep observation dates and update timestamps distinct. Show “Updated as at: —” when no successful update is known. Page loads, build times and deployment times are not data updates.
+- Remove redundant headings, badges and helper copy. Keep functional instructions, legends, definitions, methodology, errors and disclosures.
+- Preserve blue links in both themes. Size table columns to content, wrap labels, use tabular numerals, and keep wide tables scrollable within their own accessible region. Preserve visible data, sorting and tooltips.
+- Fit all six Economic Moat columns at 375px and wider. Wrap component headers onto two lines as needed, centre them and their values vertically and horizontally, and keep ticker links left aligned.
+- Verify at 375px, 390px, 430px and desktop in both themes, including page update dates, readable widths, keyboard and touch controls, and local table scrolling.
+
 ## Default Deployment Workflow
 
 * Every implementation request includes production deployment by default, unless I explicitly request otherwise.
