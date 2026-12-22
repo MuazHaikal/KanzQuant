@@ -1,4 +1,4 @@
-"""Validate private candidates and publish explicitly approved snapshots to Neon."""
+"""Validate private research and publish validated snapshots to Neon."""
 import argparse
 import hashlib
 import json
@@ -39,12 +39,14 @@ def public_source(source, review_day):
     url = urlsplit(public_text(source["url"]))
     require(url.scheme == "https" and url.hostname and not url.username and not url.password, "Invalid public source URL")
     require(checked_day(source["checked_at"]) <= review_day, "Future-dated source check")
+    require(source.get("kind") in ("issuer", "independent"), "Classify each source as issuer or independent")
     if source.get("published_on"):
         require(checked_day(source["published_on"]) <= review_day, "Source was published after the review")
     return {
         "title": public_text(source["title"]), "url": url.geturl(),
         "period": public_text(source["reporting_period_or_publication"]),
         "section": public_text(source["section_or_evidence"]), "checkedOn": source["checked_at"],
+        "kind": source["kind"],
     }
 
 
@@ -78,7 +80,7 @@ def validate(path, audit_path, today):
         require(row.get("security_type") in ("common", "adr", "foreign_common"), f"{ticker} needs an eligible security type")
         require(ticker not in assessed, f"Duplicate ticker: {ticker}")
         require(key in eligible, f"{ticker} lacks a current positive listing verification")
-        require(row["research_as_of"] == review.isoformat() and row.get("approval_status") == "candidate",
+        require(row["research_as_of"] == review.isoformat(),
                 f"{ticker} has an inconsistent candidate date or state")
         assessed.add(ticker)
         require(set(row["components"]) == COMPONENTS, f"{ticker} needs exactly five independent components")
@@ -92,6 +94,10 @@ def validate(path, audit_path, today):
             require(isinstance(references, list) and len(set(references)) == len(references),
                     f"{ticker} has invalid source references")
             require(score is None or references and confidence != "low", f"{ticker} scored component needs stronger evidence")
+            sources = [public_source(candidate["sources"][source], review) for source in references]
+            if score is not None:
+                require({source["kind"] for source in sources} == {"issuer", "independent"},
+                        f"{ticker} {component} needs issuer evidence and independent corroboration")
             if score == 5:
                 require(confidence == "high" and len(references) >= 2, f"{ticker} exceptional score needs corroboration")
             components[component] = {
@@ -99,7 +105,7 @@ def validate(path, audit_path, today):
                 "rationale": public_text(evidence["rationale"]),
                 "limitation": public_text(evidence["counterargument_or_gap"]),
                 "confidence": confidence,
-                "sources": [public_source(candidate["sources"][source], review) for source in references],
+                "sources": sources,
             }
             reasons[component] = evidence.get("change_reason")
         registration = row.get("canonical_registration")
@@ -110,10 +116,11 @@ def validate(path, audit_path, today):
             public_source(candidate["sources"][registration["source_id"]], review)
             registration = (row["company"], registration["country"], registration["cik"])
         output.append((ticker, exchange, components, reasons, registration))
+    require(output, "Refusing to publish an empty candidate. Withdraw explicitly if needed.")
     return hashlib.sha256(raw).hexdigest(), review, candidate["methodology_version"], output
 
 
-def release(conn, digest, review, methodology, rows, approval, dry_run):
+def release(conn, digest, review, methodology, rows, dry_run):
     from psycopg.types.json import Jsonb
 
     with conn.cursor() as cur:
@@ -126,8 +133,8 @@ def release(conn, digest, review, methodology, rows, approval, dry_run):
         latest = cur.fetchone()[0]
         require(latest is None or review >= latest, "Historical snapshots cannot be backfilled")
         if not dry_run:
-            cur.execute("""INSERT INTO moat.snapshots(research_date,methodology_version,candidate_digest,approval_reference)
-                        VALUES (%s,%s,%s,%s) RETURNING id""", (review, methodology, digest, approval))
+            cur.execute("""INSERT INTO moat.snapshots(research_date,methodology_version,candidate_digest,validation_reference)
+                        VALUES (%s,%s,%s,%s) RETURNING id""", (review, methodology, digest, "automatic validation v1"))
             snapshot = cur.fetchone()[0]
 
         cur.execute("""SELECT i.symbol FROM moat.releases r JOIN moat.assessments a ON a.snapshot_id = r.snapshot_id
@@ -201,8 +208,6 @@ def main():
     parser.add_argument("action", choices=("migrate", "validate", "dry-run", "publish", "rollback", "withdraw"))
     parser.add_argument("--candidate", type=Path)
     parser.add_argument("--audit", type=Path)
-    parser.add_argument("--approved-digest")
-    parser.add_argument("--approval-reference")
     parser.add_argument("--snapshot", type=int)
     args = parser.parse_args()
     today = datetime.now(ZoneInfo("Asia/Kuala_Lumpur")).date()
@@ -214,8 +219,6 @@ def main():
         if args.action == "validate":
             return
         if args.action == "publish":
-            require(args.approved_digest == digest and args.approval_reference and args.approval_reference.strip(),
-                    "Release requires explicit approval of this exact candidate digest")
             require(verified_keys(args.audit, today) >= {(ticker, exchange) for ticker, exchange, *_ in rows},
                     "Public coverage requires a fresh eligibility check on release day")
     if args.action == "rollback":
@@ -230,7 +233,7 @@ def main():
         elif args.action in ("rollback", "withdraw"):
             restore(conn, args.snapshot if args.action == "rollback" else None, args.audit, today)
         else:
-            release(conn, digest, review, methodology, rows, args.approval_reference, args.action == "dry-run")
+            release(conn, digest, review, methodology, rows, args.action == "dry-run")
             if args.action == "dry-run":
                 conn.rollback()
 

@@ -14,7 +14,7 @@ Use the repository-scoped [quantmelayu-video-production skill](.agents/skills/qu
 
 ## Economic Moat research
 
-Use the [kanzquant-economic-moat skill](.agents/skills/kanzquant-economic-moat/SKILL.md) for monthly research and approval.
+Use the [kanzquant-economic-moat skill](.agents/skills/kanzquant-economic-moat/SKILL.md) for monthly research, validation and publication.
 
 ## Default Deployment Workflow
 
