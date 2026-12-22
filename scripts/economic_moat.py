@@ -120,7 +120,7 @@ def validate(path, audit_path, today):
     return hashlib.sha256(raw).hexdigest(), review, candidate["methodology_version"], output
 
 
-def release(conn, digest, review, methodology, rows, dry_run):
+def release(conn, digest, review, methodology, rows, dry_run, base_digest=None):
     from psycopg.types.json import Jsonb
 
     with conn.cursor() as cur:
@@ -129,6 +129,10 @@ def release(conn, digest, review, methodology, rows, dry_run):
         if existing := cur.fetchone():
             print(f"Snapshot {existing[0]} already imported. Use rollback for a deliberate restoration.")
             return
+        if base_digest:
+            cur.execute("""SELECT s.candidate_digest FROM moat.releases r
+                        LEFT JOIN moat.snapshots s ON s.id = r.snapshot_id ORDER BY r.id DESC LIMIT 1""")
+            require(cur.fetchone() == (base_digest,), "Current release differs from the pinned baseline")
         cur.execute("SELECT max(research_date) FROM moat.snapshots")
         latest = cur.fetchone()[0]
         require(latest is None or review >= latest, "Historical snapshots cannot be backfilled")
@@ -177,6 +181,8 @@ def release(conn, digest, review, methodology, rows, dry_run):
                     require(isinstance(reasons[key], str) and reasons[key].strip(), f"{ticker} {key} requires a change reason")
                     evidence["changeReason"] = public_text(reasons[key])
                     print(f"{ticker} {key}: {prior['score']} -> {evidence['score']} | {evidence['changeReason']}")
+                elif prior and "changeReason" in prior:
+                    evidence["changeReason"] = prior["changeReason"]
                 if prior is None:
                     print(f"{ticker} {key}: initial {evidence['score']}")
                 evidence["lastChangedOn"] = prior["lastChangedOn"] if prior and prior["score"] == evidence["score"] else review.isoformat()
@@ -209,9 +215,13 @@ def main():
     parser.add_argument("--candidate", type=Path)
     parser.add_argument("--audit", type=Path)
     parser.add_argument("--snapshot", type=int)
+    parser.add_argument("--base-digest", help="Require this current release digest for a dry run or publication")
     args = parser.parse_args()
     today = datetime.now(ZoneInfo("Asia/Kuala_Lumpur")).date()
 
+    if args.base_digest:
+        require(args.action in ("dry-run", "publish") and re.fullmatch(r"[0-9a-f]{64}", args.base_digest),
+                "A pinned baseline must be a SHA-256 digest for a dry run or publication")
     if args.action in ("validate", "dry-run", "publish"):
         require(args.candidate and args.audit, "A private candidate and audit are required")
         digest, review, methodology, rows = validate(args.candidate, args.audit, today)
@@ -233,7 +243,7 @@ def main():
         elif args.action in ("rollback", "withdraw"):
             restore(conn, args.snapshot if args.action == "rollback" else None, args.audit, today)
         else:
-            release(conn, digest, review, methodology, rows, args.action == "dry-run")
+            release(conn, digest, review, methodology, rows, args.action == "dry-run", args.base_digest)
             if args.action == "dry-run":
                 conn.rollback()
 
