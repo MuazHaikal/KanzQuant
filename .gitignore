@@ -40,6 +40,7 @@ yarn-error.log*
 *.p12
 *.pfx
 /data/research_snapshot.json
+/data/moat-private/
 
 # python
 .venv/

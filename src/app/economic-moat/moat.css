@@ -1,0 +1,110 @@
+.moat-overview .workspace-page-header {
+  margin-block-end: 7px;
+}
+
+.moat-overview .page-title {
+  font-size: 20px;
+  line-height: 1.2;
+}
+
+.industry-table.moat-table {
+  min-width: 630px;
+}
+
+.moat-table .moat-heading {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 4px;
+}
+
+.moat-table tr > :nth-child(n + 2) {
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.moat-table tr > :first-child .moat-heading {
+  justify-content: flex-start;
+}
+
+.moat-overview a, .moat-detail a {
+  color: #60a5fa;
+}
+
+:root[data-theme="light"] :is(.moat-overview, .moat-detail) a {
+  color: #2563eb;
+}
+
+.moat-overview a:hover, .moat-detail a:hover {
+  text-decoration: underline;
+}
+
+.moat-score {
+  color: var(--muted);
+}
+
+.moat-score[data-score] {
+  color: var(--text);
+}
+
+.moat-score:is([data-score="4"], [data-score="5"]) {
+  color: var(--teal);
+  font-weight: 600;
+}
+
+.moat-table .moat-info {
+  display: none;
+}
+
+.moat-definition {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  max-width: min(260px, calc(100vw - 16px));
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--text);
+  text-align: start;
+  font-size: 12px;
+  font-weight: 400;
+  white-space: normal;
+}
+
+.moat-detail {
+  max-width: 760px;
+}
+
+.moat-detail section {
+  margin-block: 16px;
+  border-top: 1px solid var(--line);
+  padding-block-start: 8px;
+}
+
+.moat-detail h2 {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.moat-detail p, .moat-detail ul {
+  margin: 6px 0;
+}
+
+.moat-detail small {
+  color: var(--muted);
+}
+
+@media (max-width: 700px) {
+  .moat-overview .page-title { font-size: 17px; }
+  .moat-overview .workspace-page-update { font-size: 11px; }
+  .industry-table.moat-table { table-layout: auto; min-width: 660px; }
+  .industry-table.moat-table tr > :nth-child(2) { display: table-cell; }
+  .industry-table.moat-table tr > :first-child { width: auto; }
+  .industry-table.moat-table tr > :is(:nth-child(4), :nth-child(5)) { width: auto; }
+}
+
+@media (any-pointer: coarse), (max-width: 700px) {
+  .moat-table button.moat-info { display: inline-flex; padding: 4px; }
+  .moat-table th button.moat-info svg { display: block; width: 15px; height: 15px; }
+}

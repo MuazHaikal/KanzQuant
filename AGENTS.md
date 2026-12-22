@@ -12,6 +12,10 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 Use the repository-scoped [quantmelayu-video-production skill](.agents/skills/quantmelayu-video-production/SKILL.md) whenever working on QuantMelayu content. Its references are the authoritative production standards.
 
+## Economic Moat research
+
+Use the [kanzquant-economic-moat skill](.agents/skills/kanzquant-economic-moat/SKILL.md) for monthly research and approval.
+
 ## Default Deployment Workflow
 
 * Every implementation request includes production deployment by default, unless I explicitly request otherwise.

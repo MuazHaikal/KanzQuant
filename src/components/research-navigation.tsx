@@ -9,7 +9,7 @@ import "./research-navigation.css";
 
 const sections = [
   { name: "Overview", href: "/", links: [] },
-  { name: "Equities", href: "/equities", links: [["Discover", "/equities"], ["Screener", "/equities/screener"]] },
+  { name: "Equities", href: "/equities", links: [["Discover", "/equities"], ["Screener", "/equities/screener"], ["Economic Moat", "/economic-moat"]] },
   { name: "Industry Overview", href: "/industry-overview", links: [] },
   { name: "Chart Explorer", href: "/chart", links: [] },
   { name: "Evidence Library", href: "/evidence", links: [] },
@@ -24,7 +24,7 @@ function isActive(section: (typeof sections)[number], path: string) {
   if (section.links.some(([, href]) => href === path)) return true;
   switch (section.name) {
     case "Overview": return path === "/" || /^\/focus\/(market|returns|regime)(\/|$)/.test(path);
-    case "Equities": return path.startsWith("/equities/");
+    case "Equities": return path.startsWith("/equities/") || path.startsWith("/economic-moat/");
     case "Evidence Library": return /^\/(evidence|hypothesis)(\/|$)/.test(path);
     case "Forecastability": return path.startsWith("/research/forecast/");
     case "Historical Analogues": return path.startsWith("/focus/analogue/");
