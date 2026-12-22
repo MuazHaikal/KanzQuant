@@ -8,7 +8,7 @@
   overflow-x: auto;
 }
 
-.canonical-migration-shell:has(.industry-overview) {
+.canonical-migration-shell:has(.industry-overview, .moat-overview, .moat-detail) {
   --shell-bar: 48px;
 }
 
@@ -103,36 +103,36 @@
 }
 
 @media (max-width: 700px) {
-  .canonical-migration-shell:has(.industry-overview) {
+  .canonical-migration-shell:has(.industry-overview, .moat-overview, .moat-detail) {
     --shell-bar: 42px;
   }
 
-  .shell:has(.industry-overview) .topbar {
+  .shell:has(.industry-overview, .moat-overview, .moat-detail) .topbar {
     gap: 5px;
     padding-inline-end: 6px;
   }
 
-  .shell:has(.industry-overview) .topbar .brand {
+  .shell:has(.industry-overview, .moat-overview, .moat-detail) .topbar .brand {
     font-size: 16px;
   }
 
-  .shell:has(.industry-overview) .global-search {
+  .shell:has(.industry-overview, .moat-overview, .moat-detail) .global-search {
     min-width: 0;
   }
 
-  .shell:has(.industry-overview) .global-search input {
+  .shell:has(.industry-overview, .moat-overview, .moat-detail) .global-search input {
     height: 28px;
     padding-inline: 25px 6px;
   }
 
-  .shell:has(.industry-overview) .global-search-icon {
+  .shell:has(.industry-overview, .moat-overview, .moat-detail) .global-search-icon {
     left: 7px;
     top: 7px;
     width: 13px;
     height: 13px;
   }
 
-  .shell:has(.industry-overview) .topbar :is(.help-control, .appearance) {
+  .shell:has(.industry-overview, .moat-overview, .moat-detail) .topbar :is(.help-control, .appearance) {
     width: 26px;
     min-width: 26px;
     height: 26px;
