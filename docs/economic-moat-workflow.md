@@ -2,6 +2,20 @@
 
 On the first business day of each month in Kuala Lumpur, invoke the repository's [Economic Moat skill](../.agents/skills/kanzquant-economic-moat/SKILL.md). Use the last released snapshot as the comparison point and save the candidate, private screening audit and review report under `data/moat-private/`. This directory is ignored by Git. Use current primary filings and independent evidence. Keep insufficient scores null and document the reason for every changed score. Validate and review the full replacement coverage list so removed listings leave the current view while their prior assessments remain available internally.
 
+## Checkpoint sequential research
+
+Keep a dated private directory under `data/moat-private/`. Save `plan.json` with the SHA-256 of the last published candidate as `baseline_digest` and an ordered array of ticker arrays as `batches`. Use alphabetical ticker order and groups of five by default. Use groups of one or two for complex names. If current eligibility requires excluding a previously covered listing, record its ticker and reason in the private plan's `withheld` object and reconcile the removal in the release dry run.
+
+For every company, record a rationale, counterargument or gap, and issuer and independent references for all five components. Save the current batch draft separately and supply the private eligibility audit from the review day. Use distinct source IDs when two reviews of the same source have different metadata. Validate and checkpoint each batch before opening the next:
+
+```sh
+node scripts/run_python.mjs scripts/economic_moat_batches.py status data/moat-private/REVIEW --baseline data/moat-private/BASELINE.json
+node scripts/run_python.mjs scripts/economic_moat_batches.py checkpoint data/moat-private/REVIEW --baseline data/moat-private/BASELINE.json --audit data/moat-private/AUDIT.json --candidate data/moat-private/REVIEW/pending.json
+node scripts/run_python.mjs scripts/economic_moat_batches.py assemble data/moat-private/REVIEW --baseline data/moat-private/BASELINE.json --audit data/moat-private/RELEASE-AUDIT.json --output data/moat-private/REVIEW/combined.json
+```
+
+`status` verifies checkpoint digests and reports the next group. Keep validated checkpoints unchanged. The assembly step verifies the full roster and fresh release-day eligibility. The public release uses a single snapshot date, while private checkpoints and stored source metadata retain their original review and check dates. Report the number of new supported scores, scores withheld or changed, and remaining blanks against the baseline. Batch checkpoints never publish data.
+
 ## Validate
 
 Run commands from the repository root. Use an isolated database for verification before any production release. Apply [migration 003](../migrations/003_economic_moat.sql) with the existing PostgreSQL migration credentials by running the script with `migrate`. Apply migrations and run the database dry run before publication.
