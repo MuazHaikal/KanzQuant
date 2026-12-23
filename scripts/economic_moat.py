@@ -60,7 +60,7 @@ def verified_keys(path, day):
     }
 
 
-def validate(path, audit_path, today):
+def validate(path, audit_path, today, scope=None):
     raw = path.read_bytes()
     candidate = json.loads(raw)
     require(not AGGREGATE_FIELDS.intersection(candidate), "Aggregate scores and rankings are prohibited")
@@ -79,9 +79,12 @@ def validate(path, audit_path, today):
                 "Only supported US listings can be reviewed")
         require(row.get("security_type") in ("common", "adr", "foreign_common"), f"{ticker} needs an eligible security type")
         require(ticker not in assessed, f"Duplicate ticker: {ticker}")
-        require(key in eligible, f"{ticker} lacks a current positive listing verification")
-        require(row["research_as_of"] == review.isoformat(),
-                f"{ticker} has an inconsistent candidate date or state")
+        row_review = checked_day(row["research_as_of"])
+        if scope is None or ticker in scope:
+            require(key in eligible, f"{ticker} lacks a current positive listing verification")
+            require(row_review == review, f"{ticker} has an inconsistent candidate date or state")
+        else:
+            require(row_review <= review, f"{ticker} has a future review date")
         assessed.add(ticker)
         require(set(row["components"]) == COMPONENTS, f"{ticker} needs exactly five independent components")
         components, reasons = {}, {}
@@ -94,7 +97,7 @@ def validate(path, audit_path, today):
             require(isinstance(references, list) and len(set(references)) == len(references),
                     f"{ticker} has invalid source references")
             require(score is None or references and confidence != "low", f"{ticker} scored component needs stronger evidence")
-            sources = [public_source(candidate["sources"][source], review) for source in references]
+            sources = [public_source(candidate["sources"][source], row_review) for source in references]
             if score is not None:
                 require({source["kind"] for source in sources} == {"issuer", "independent"},
                         f"{ticker} {component} needs issuer evidence and independent corroboration")
@@ -115,12 +118,34 @@ def validate(path, audit_path, today):
                     f"{ticker} has invalid canonical registration")
             public_source(candidate["sources"][registration["source_id"]], review)
             registration = (row["company"], registration["country"], registration["cik"])
-        output.append((ticker, exchange, components, reasons, registration))
+        output.append((ticker, exchange, components, reasons, registration, row_review))
+    require(scope is None or scope <= assessed, "The candidate is missing a ticker in the named scope")
     require(output, "Refusing to publish an empty candidate. Withdraw explicitly if needed.")
     return hashlib.sha256(raw).hexdigest(), review, candidate["methodology_version"], output
 
 
-def release(conn, digest, review, methodology, rows, dry_run, base_digest=None):
+def carried_assessments(cur, snapshot, release_day, rows, scope):
+    cur.execute("""SELECT i.symbol, a.instrument_id, a.exchange, a.components,
+                   coalesce(a.reviewed_on, s.research_date), coalesce(a.published_on, %s::date)
+                   FROM moat.assessments a JOIN moat.snapshots s ON s.id = a.snapshot_id
+                   JOIN public.instruments i ON i.id = a.instrument_id
+                   WHERE a.snapshot_id = %s""", (release_day, snapshot))
+    current = {row[0]: row[1:] for row in cur.fetchall()}
+    require({(ticker, exchange) for ticker, exchange, *_ in rows} ==
+            {(ticker, record[1]) for ticker, record in current.items()},
+            "A scoped release must preserve the current ticker and exchange roster")
+    for ticker, _, components, _, _, reviewed in rows:
+        if ticker in scope:
+            continue
+        _, _, prior, prior_review, _ = current[ticker]
+        comparable = {key: {k: v for k, v in evidence.items() if k not in ("lastChangedOn", "changeReason")}
+                      for key, evidence in prior.items()}
+        require(reviewed == prior_review and components == comparable,
+                f"{ticker} differs from its carried-forward assessment")
+    return current
+
+
+def release(conn, digest, review, methodology, rows, dry_run, base_digest=None, scope=None):
     from psycopg.types.json import Jsonb
 
     with conn.cursor() as cur:
@@ -129,10 +154,15 @@ def release(conn, digest, review, methodology, rows, dry_run, base_digest=None):
         if existing := cur.fetchone():
             print(f"Snapshot {existing[0]} already imported. Use rollback for a deliberate restoration.")
             return
+        current = {}
         if base_digest:
-            cur.execute("""SELECT s.candidate_digest FROM moat.releases r
-                        LEFT JOIN moat.snapshots s ON s.id = r.snapshot_id ORDER BY r.id DESC LIMIT 1""")
-            require(cur.fetchone() == (base_digest,), "Current release differs from the pinned baseline")
+            cur.execute("""SELECT s.candidate_digest, s.id, (r.released_at AT TIME ZONE 'Asia/Kuala_Lumpur')::date
+                        FROM moat.releases r LEFT JOIN moat.snapshots s ON s.id = r.snapshot_id
+                        ORDER BY r.id DESC LIMIT 1""")
+            baseline = cur.fetchone()
+            require(baseline and baseline[0] == base_digest, "Current release differs from the pinned baseline")
+            if scope is not None:
+                current = carried_assessments(cur, baseline[1], baseline[2], rows, scope)
         cur.execute("SELECT max(research_date) FROM moat.snapshots")
         latest = cur.fetchone()[0]
         require(latest is None or review >= latest, "Historical snapshots cannot be backfilled")
@@ -148,7 +178,15 @@ def release(conn, digest, review, methodology, rows, dry_run, base_digest=None):
         for ticker in sorted(removed):
             print(f"{ticker}: removed from current coverage")
 
-        for ticker, exchange, components, reasons, registration in rows:
+        for ticker, exchange, components, reasons, registration, _ in rows:
+            if scope is not None and ticker not in scope:
+                instrument_id, _, carried, reviewed_on, published_on = current[ticker]
+                if not dry_run:
+                    cur.execute("""INSERT INTO moat.assessments
+                        (snapshot_id,instrument_id,exchange,components,reviewed_on,published_on)
+                        VALUES (%s,%s,%s,%s,%s,%s)""",
+                        (snapshot, instrument_id, exchange, Jsonb(carried), reviewed_on, published_on))
+                continue
             cur.execute("""SELECT id, exchange FROM public.instruments
                         WHERE symbol = %s AND active AND asset_type = 'EQUITY' AND currency = 'USD'""", (ticker,))
             instrument = cur.fetchone()
@@ -171,10 +209,13 @@ def release(conn, digest, review, methodology, rows, dry_run, base_digest=None):
                 instrument = cur.fetchone()
             require(instrument is not None and (instrument[1] or "").upper() in EXCHANGES[exchange],
                     f"{ticker} does not match the listed canonical instrument")
-            cur.execute("""SELECT components FROM moat.assessments a JOIN moat.snapshots s ON s.id = a.snapshot_id
-                        WHERE a.instrument_id = %s AND a.exchange = %s
-                        ORDER BY s.research_date DESC, s.id DESC LIMIT 1""", (instrument[0], exchange))
-            previous = cur.fetchone()
+            if scope is None:
+                cur.execute("""SELECT components FROM moat.assessments a JOIN moat.snapshots s ON s.id = a.snapshot_id
+                            WHERE a.instrument_id = %s AND a.exchange = %s
+                            ORDER BY s.research_date DESC, s.id DESC LIMIT 1""", (instrument[0], exchange))
+                previous = cur.fetchone()
+            else:
+                previous = (current[ticker][2],)
             for key, evidence in components.items():
                 prior = previous[0][key] if previous else None
                 if prior and prior["score"] != evidence["score"]:
@@ -216,20 +257,26 @@ def main():
     parser.add_argument("--audit", type=Path)
     parser.add_argument("--snapshot", type=int)
     parser.add_argument("--base-digest", help="Require this current release digest for a dry run or publication")
+    parser.add_argument("--scope", nargs="+", help="Only reassess these tickers and carry the other records forward")
     args = parser.parse_args()
+    scope = set(args.scope) if args.scope else None
     today = datetime.now(ZoneInfo("Asia/Kuala_Lumpur")).date()
 
+    if scope is not None:
+        require(len(scope) == len(args.scope) and args.action in ("validate", "dry-run", "publish") and
+                (args.action == "validate" or args.base_digest), "Scoped publication needs unique tickers and a pinned baseline")
     if args.base_digest:
         require(args.action in ("dry-run", "publish") and re.fullmatch(r"[0-9a-f]{64}", args.base_digest),
                 "A pinned baseline must be a SHA-256 digest for a dry run or publication")
     if args.action in ("validate", "dry-run", "publish"):
         require(args.candidate and args.audit, "A private candidate and audit are required")
-        digest, review, methodology, rows = validate(args.candidate, args.audit, today)
+        digest, review, methodology, rows = validate(args.candidate, args.audit, today, scope)
         print(f"Validated {len(rows)} US listings for {review}. Candidate SHA-256 {digest}.")
         if args.action == "validate":
             return
         if args.action == "publish":
-            require(verified_keys(args.audit, today) >= {(ticker, exchange) for ticker, exchange, *_ in rows},
+            require(verified_keys(args.audit, today) >= {(ticker, exchange) for ticker, exchange, *_ in rows
+                                                          if scope is None or ticker in scope},
                     "Public coverage requires a fresh eligibility check on release day")
     if args.action == "rollback":
         require(args.snapshot and args.audit, "Restoration requires a previous snapshot and a fresh private audit")
@@ -240,10 +287,11 @@ def main():
     with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
         if args.action == "migrate":
             conn.execute((ROOT / "migrations/003_economic_moat.sql").read_text(encoding="utf-8"), prepare=False)
+            conn.execute((ROOT / "migrations/004_moat_assessment_dates.sql").read_text(encoding="utf-8"), prepare=False)
         elif args.action in ("rollback", "withdraw"):
             restore(conn, args.snapshot if args.action == "rollback" else None, args.audit, today)
         else:
-            release(conn, digest, review, methodology, rows, args.action == "dry-run", args.base_digest)
+            release(conn, digest, review, methodology, rows, args.action == "dry-run", args.base_digest, scope)
             if args.action == "dry-run":
                 conn.rollback()
 

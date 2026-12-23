@@ -29,7 +29,7 @@ node --env-file=.env.local scripts/run_python.mjs scripts/economic_moat.py dry-r
 
 The first command verifies the private files and prints the candidate digest. The database dry run checks instrument identity and lists additions, removals and score changes. Compare that output with the review report. Review the accuracy and publication rights of the paraphrases and each proposed citation. Run the relevant application tests before publishing. The importer repeats validation and records the digest automatically. A candidate never enters the app's database read model. Recheck the exact US listings on release day and append that verification to the private audit so the original records remain available.
 
-For a focused reassessment, validate the named companies separately. Merge them into the carried-forward candidate without editing out-of-scope records or evidence. Compare the unchanged rows to the current snapshot, use `--base-digest` on both `dry-run` and `publish` to prevent publishing over a concurrently released update, and verify the carried-forward records after release.
+For a focused reassessment, merge the named companies into the prior candidate and retain the other companies’ original `research_as_of` dates, components and sources. Pass `--scope TICKER1 TICKER2 …` to `validate`, `dry-run` and `publish`, and supply a fresh private eligibility audit for the named companies. On `dry-run` and `publish`, also pin the current release with `--base-digest`. The importer compares each out-of-scope record to the current snapshot inside the release transaction and preserves its stored payload and dates.
 
 ## Release and verify
 
