@@ -131,9 +131,12 @@ def carried_assessments(cur, snapshot, release_day, rows, scope):
                    JOIN public.instruments i ON i.id = a.instrument_id
                    WHERE a.snapshot_id = %s""", (release_day, snapshot))
     current = {row[0]: row[1:] for row in cur.fetchall()}
-    require({(ticker, exchange) for ticker, exchange, *_ in rows} ==
-            {(ticker, record[1]) for ticker, record in current.items()},
-            "A scoped release must preserve the current ticker and exchange roster")
+    existing_listings = {(ticker, record[1]) for ticker, record in current.items()}
+    candidate_listings = {(ticker, exchange) for ticker, exchange, *_ in rows}
+    require(existing_listings <= candidate_listings,
+            "A scoped release cannot remove or change an existing listing")
+    require(all(ticker in scope for ticker, _ in candidate_listings - existing_listings),
+            "A scoped release can only add named listings")
     for ticker, _, components, _, _, reviewed in rows:
         if ticker in scope:
             continue
@@ -209,7 +212,7 @@ def release(conn, digest, review, methodology, rows, dry_run, base_digest=None, 
                 instrument = cur.fetchone()
             require(instrument is not None and (instrument[1] or "").upper() in EXCHANGES[exchange],
                     f"{ticker} does not match the listed canonical instrument")
-            if scope is None:
+            if scope is None or ticker not in current:
                 cur.execute("""SELECT components FROM moat.assessments a JOIN moat.snapshots s ON s.id = a.snapshot_id
                             WHERE a.instrument_id = %s AND a.exchange = %s
                             ORDER BY s.research_date DESC, s.id DESC LIMIT 1""", (instrument[0], exchange))
@@ -257,7 +260,7 @@ def main():
     parser.add_argument("--audit", type=Path)
     parser.add_argument("--snapshot", type=int)
     parser.add_argument("--base-digest", help="Require this current release digest for a dry run or publication")
-    parser.add_argument("--scope", nargs="+", help="Only reassess these tickers and carry the other records forward")
+    parser.add_argument("--scope", nargs="+", help="Only assess these tickers and carry the other records forward")
     args = parser.parse_args()
     scope = set(args.scope) if args.scope else None
     today = datetime.now(ZoneInfo("Asia/Kuala_Lumpur")).date()

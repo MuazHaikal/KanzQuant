@@ -37,6 +37,8 @@ For a focused reassessment, merge the named companies into the prior candidate a
 node --env-file=.env.local scripts/run_python.mjs scripts/economic_moat.py publish --candidate data/moat-private/candidate.json --audit data/moat-private/audit.json
 ```
 
+Scoped releases can add explicitly named, verified listings while preserving every existing listing and carried-forward assessment date and payload.
+
 The import inserts a snapshot, links assessments to canonical instruments and records the release in one transaction. The original reviewed files stay private. Canonical registration for a new verified US listing must be declared with its provenance in the validated candidate. The same digest cannot trigger a second release. For deployment, follow the root AGENTS.md workflow. Check the live date, ticker coverage, independent sorts, unavailable scores, details and sources. Inspect the public SSR and client payload for private fields and candidate content. Monthly research runs manually through a web-capable Codex session with access to the permitted sources.
 
 To withdraw a release immediately, run the script with `withdraw`. To restore a previous release, use `rollback --snapshot RELEASABLE_ID --audit data/moat-private/current-audit.json` with a fresh audit for all restored instruments. Both actions append release history.
