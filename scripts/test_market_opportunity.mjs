@@ -4,7 +4,7 @@ import marketOpportunity from "../data/market-opportunity-2026-12-24.json" with 
 import {tamCagr, formatTam, formatTamYear, formatTamCagr, sortOpportunities} from "../src/lib/market-opportunity.ts";
 const rows = marketOpportunity.records;
 test("verified snapshot has unique listings and valid estimates", () => {
-  assert.equal(rows.length, 25);
+  assert.equal(rows.length, 30);
   assert.equal(new Set(rows.map(r=>r.ticker)).size, rows.length);
   assert.equal(marketOpportunity.researchDate,"2026-12-24");
   for(const row of rows){
@@ -17,7 +17,7 @@ test("verified snapshot has unique listings and valid estimates", () => {
 test("calculate CAGR only from matching endpoints",()=>{
   const adobe=rows.find(r=>r.ticker==="ADBE");
   assert.ok(Math.abs(tamCagr(adobe)-12.643098)<0.00001);
-  assert.equal(rows.filter(r=>tamCagr(r)!==null).length,7);
+  assert.equal(rows.filter(r=>tamCagr(r)!==null).length,12);
   assert.ok(Math.abs(tamCagr(rows.find(r=>r.ticker==="CRWD"))-((565/260)**0.2-1)*100)<1e-9);
   assert.ok(Math.abs(tamCagr(rows.find(r=>r.ticker==="PANW"))-((340/200)**0.2-1)*100)<1e-9);
   assert.equal(tamCagr(rows.find(r=>r.ticker==="MRVL")),45);
@@ -88,4 +88,15 @@ test("compact display omits approximation symbols and fiscal prefixes",()=>{
   }
   assert.equal(formatTamYear(rows.find(r=>r.ticker==="ADSK")),"2029 est.");
   assert.equal(formatTamCagr(rows.find(r=>r.ticker==="CSCO"),9),"9%");
+});
+
+test("fourth moat batch uses consistently scoped market forecasts",()=>{
+  const expected = [["ASML",47.63,2031,30.44,2026],["ISRG",59.36,2034,18.36,2026],["LIN",296.2,2035,135.4,2027],["LLY",190,2035,79,2025],["NVDA",621.7,2031,288.4,2026]];
+  for(const [ticker,tam,year,base,baseYear] of expected){
+    const r=rows.find(r=>r.ticker===ticker);
+    assert.ok(r); assert.equal(r.tamUsdB,tam); assert.equal(r.tamYear,year);
+    assert.equal(r.baseUsdB,base); assert.equal(r.baseYear,baseYear);
+    assert.equal(r.share,null); assert.equal(r.status,"forecast");
+    assert.ok(Math.abs(tamCagr(r)-((tam/base)**(1/(year-baseYear))-1)*100)<1e-9);
+  }
 });
