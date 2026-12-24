@@ -4,31 +4,26 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Appearance } from "./appearance";
 import { ResearchHelp } from "./research-journey";
-import { ResearchNavigation } from "./research-navigation";
-import { humanName } from "@/lib/guided-research";
+import { ResearchNavigation, ResearchFooter } from "./research-navigation";
 import { GlobalSearch, type SearchItem } from "./global-search";
 
-export type ShellTicker = [label: string, value: string, delta: string, tone: "up" | "down" | "warn"];
-
-export function AppShell({ children, dataMode, asOf, ticker, searchItems }: {
-  children: React.ReactNode; dataMode: "demo" | "database"; asOf: string; updatedAt: string;
-  ticker: ShellTicker[];
-  searchItems: SearchItem[];
+export function AppShell({ children, dataMode, searchItems }: {
+  children: React.ReactNode; dataMode: "demo" | "database"; searchItems: SearchItem[];
 }) {
-  const path=usePathname(),composition=path==="/"||path==="/chart"||path.startsWith("/research/forecast");
-  return <div className={`shell canonical-shell canonical-migration-shell ${composition?"composition-shell":""}`}>
-    <a className="workspace-skip-link" href="#workspace-main">Skip to research</a><header className="topbar" id="workspace-top">
+  const path = usePathname(), composition = path === "/" || path === "/chart" || path.startsWith("/research/forecast");
+  return <div className={`shell canonical-shell canonical-migration-shell research-site ${composition ? "composition-shell" : ""}`}>
+    <a className="workspace-skip-link" href="#workspace-main">Skip to research</a>
+    <header className="topbar" id="workspace-top">
       <Link className="brand" href="/">KanzQuant</Link>
-      <div className="top-context"><span><strong>US Macro</strong></span><span>As of <strong>{asOf}</strong></span></div>
-      <GlobalSearch items={searchItems}/>
-      {dataMode === "demo" && <div className="system-status mono"><span className="status-dot"/>DEMO FEED · EXPLICIT MODE</div>}
+      <GlobalSearch items={searchItems} placeholder="Search research…"/>
       <ResearchHelp/>
       <Appearance/>
     </header>
-    <div className="ticker" aria-label="Current market metrics" hidden>
-      {ticker.map(([label,value,delta,tone]) => <div className="ticker-item" key={label}><span className="ticker-label">{label==="REGIME"?"Market state":humanName(label)}</span><span className="ticker-value">{value} <small className={`delta-${tone}`}>{delta}</small></span></div>)}
-    </div>
     <ResearchNavigation/>
-    <main className="main" id="workspace-main">{children}</main>
+    <main className="main" id="workspace-main" tabIndex={-1}>
+      {dataMode === "demo" && <p className="research-demo-status"><span className="status-dot"/>DEMO FEED · EXPLICIT MODE</p>}
+      {children}
+    </main>
+    <ResearchFooter/>
   </div>;
 }

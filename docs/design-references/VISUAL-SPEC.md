@@ -44,27 +44,9 @@ These assets define the canonical visual direction for future KanzQuant frontend
 - floating metadata outside containers
 
 
-## `01-shell/sidebar-icons.png`
+## Global navigation (supersedes sidebar references)
 
-**COPY**
-
-- quiet dark navigation rail
-
-- clean line icons
-
-- selected state with blue icon and deep blue background
-
-- small labels and generous vertical rhythm
-
-
-**DO NOT COPY BLINDLY**
-
-- mixed icon styles
-
-- chunky raster icons
-
-- noisy chevrons or decorative extras
-
+Use one non-sticky shared global shell: 46px desktop header with one brand, global search, help and theme controls; three natural-width tabs in order Industry Overview, Market Opportunity, Economic Moat, in a 32px desktop row with blue text and 2px underline for active route. On mobile use 44px header, 40px tabs and 12px gutters; desktop gutters 20px. No sidebar, hamburger, duplicate branding or permanent navigation rail. All other destinations remain accessible through compact grouped footer links in normal document flow. Keep research pages and tables unchanged; preserve explicit demo status and real data update dates.
 
 ## `01-shell/search-and-controls.png`
 

@@ -1,4 +1,4 @@
-/* Navigation names live in the sidebar; content starts at its research workspace. */
+/* Navigation names live in the primary tabs and footer; content starts at its research workspace. */
 @media(min-width:1051px){
  .canonical-explorer .explorer-primary{grid-row:1}
  .canonical-explorer .composition-rail{grid-row:1/3}
