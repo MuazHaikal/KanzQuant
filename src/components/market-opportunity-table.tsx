@@ -33,10 +33,10 @@ export function MarketOpportunityTable({ rows }: { rows: MarketOpportunity[] }) 
         return <tr key={row.ticker}>
           <th scope="row"><Link href={"/equities/" + row.ticker} title={row.name}>{row.ticker}</Link></th>
           <td>{row.market}</td>
-          <td><strong>{formatTam(row)}</strong><small>{row.tamYear ? row.tamYear + " est." : row.reportedYear + " disclosure"}</small></td>
+          <td><strong>{formatTam(row)}</strong><small>{row.tamYear ? row.tamYear + " est." : row.reportedYear + " disclosed"}</small></td>
           <td>{cagr === null ? "—" : <>{cagr.toFixed(1)}%<small>{row.baseYear}–{row.tamYear}</small></>}</td>
           <td>{row.share ? <><a href={row.share.sourceUrl} target="_blank" rel="noopener noreferrer" title={row.share.scope}>{row.share.percent}%</a><small>{row.share.kind}<br/>{row.share.scope} ({row.share.reportedYear})</small></> : "—"}</td>
-          <td><a href={row.sourceUrl} target="_blank" rel="noopener noreferrer" title={row.sourceLabel}>{row.source}</a><small>{row.reportedYear}</small><details className="opportunity-evidence"><summary>Scope</summary><p>{row.notes}</p></details></td>
+          <td><a href={row.sourceUrl} target="_blank" rel="noopener noreferrer" title={row.sourceLabel} aria-label={`${row.source} ${row.reportedYear}: ${row.sourceLabel}`}>{row.reportedYear}</a></td>
         </tr>;
       })}</tbody>
     </table>

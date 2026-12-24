@@ -18,6 +18,8 @@ Use the [kanzquant-economic-moat skill](.agents/skills/kanzquant-economic-moat/S
 
 ## KanzQuant responsive research design
 
+Use the [kanzquant-research-ui skill](.agents/skills/kanzquant-research-ui/SKILL.md) for new and revised research/data interfaces.
+
 - Keep KanzQuant’s existing fonts, colours and navigation. Use compact, responsive typography, navigation, icons and table spacing that retain readability, contrast and keyboard/touch access.
 - Use the shared PageHeader on each research or data page. Show one page title followed immediately by muted, normal-weight “Updated as at: DD MMM YYYY” text around 11–12px. Use the latest persisted successful update of the datasets shown. Keep observation dates and update timestamps distinct. Show “Updated as at: —” when no successful update is known. Page loads, build times and deployment times are not data updates.
 - Remove redundant headings, badges and helper copy. Keep functional instructions, legends, definitions, methodology, errors and disclosures.

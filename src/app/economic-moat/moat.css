@@ -127,11 +127,11 @@
 
 @media (max-width: 700px) {
   .industry-table.moat-table {
-    font-size: 12px;
+    font-size: var(--research-table-size);
   }
 
   .industry-table.moat-table thead th {
-    font-size: 11px;
+    font-size: var(--research-table-heading-size);
   }
 
   .industry-table.moat-table :is(th, td) {
