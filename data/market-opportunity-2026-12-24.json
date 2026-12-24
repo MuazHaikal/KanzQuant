@@ -4,6 +4,23 @@
   "currency": "USD",
   "records": [
     {
+      "qualifier": "lower",
+      "status": "disclosed",
+      "baseUsdB": null,
+      "baseYear": null,
+      "share": null,
+      "ticker": "ABT",
+      "name": "Abbott Laboratories",
+      "market": "US cancer diagnostics (Exact Sciences)",
+      "tamUsdB": 60,
+      "tamYear": null,
+      "reportedYear": 2025,
+      "source": "Abbott",
+      "sourceUrl": "https://www.abbott.com/content/dam/corp/abbott/en-us/hub-new/Presentation-Acquisition-of-Exact-Sciences.pdf#page=4",
+      "sourceLabel": "Exact Sciences acquisition presentation, Nov 2025, slide 4",
+      "notes": "US-only TAM for cancer screening, treatment guidance and molecular residual disease, not the full Abbott portfolio. Company states greater than $60B; shown as a lower bound. Abbott completed the acquisition March 23, 2026, confirmed by its June 2026 sustainability report (https://www.abbott.com/content/dam/corp/abbott/en-us/documents/pdfs/abbott-citizenship/Abbott-2025-Global-Sustainability-Report-June-2026.pdf#page=47). No comparable base or share disclosed."
+    },
+    {
       "ticker": "ADBE",
       "name": "Adobe",
       "market": "Creative, document & experience software",
@@ -97,6 +114,24 @@
     },
     {
       "qualifier": "approx",
+      "status": "forecast",
+      "baseUsdB": null,
+      "baseYear": 2025,
+      "share": null,
+      "ticker": "CSCO",
+      "name": "Cisco Systems",
+      "market": "Networking, security, collaboration & services",
+      "tamUsdB": 575,
+      "tamYear": 2027,
+      "reportedYear": 2026,
+      "reportedCagr": 9,
+      "source": "Cisco",
+      "sourceUrl": "https://s21.q4cdn.com/812015656/files/doc_presentations/2026/05/Cisco-Investor-Relations-Deck-5-17-2026.pdf#page=69",
+      "sourceLabel": "May 2026 investor relations deck, slide 69",
+      "notes": "Total TAM includes networking, security, collaboration, observability and services. Approximately $575B in 2027 and 9% 2025–2027 CAGR, originally presented at June 2024 Investor Day and reiterated in May 2026. Forecast includes current and expansion markets. No total market share disclosed."
+    },
+    {
+      "qualifier": "approx",
       "status": "disclosed",
       "baseUsdB": null,
       "baseYear": null,
@@ -117,6 +152,23 @@
       "sourceUrl": "https://ir.homedepot.com/news-releases/2026/07-30-2026-210819756",
       "sourceLabel": "Organizational realignment, July 30, 2026",
       "notes": "Company disclosed an expanded $1.2T TAM serving consumers and professional customers. The approximately 15% share is from the separate 2025 investor conference, based on the prior $1.1T market definition; not a share of the new $1.2T TAM. Growth from acquisition-driven scope changes is not a comparable market CAGR."
+    },
+    {
+      "qualifier": "approx",
+      "status": "disclosed",
+      "baseUsdB": null,
+      "baseYear": null,
+      "share": null,
+      "ticker": "IBM",
+      "name": "International Business Machines",
+      "market": "Data streaming (Confluent)",
+      "tamUsdB": 100,
+      "tamYear": 2025,
+      "reportedYear": 2025,
+      "source": "IBM",
+      "sourceUrl": "https://newsroom.ibm.com/2025-12-08-ibm-to-acquire-confluent-to-create-smart-data-platform-for-enterprise-generative-ai",
+      "sourceLabel": "Confluent acquisition announcement, Dec 8, 2025",
+      "notes": "IBM cites Confluent's $100B 2025 TAM, up from $50B four years prior. As the announcement does not establish unchanged market definition across both estimates, no fixed-scope CAGR is calculated. Confluent acquisition completed March 17, 2026 (https://newsroom.ibm.com/2026-03-17-ibm-completes-acquisition-of-confluent%2C-making-real-time-data-the-engine-of-enterprise-ai-and-agents). This is an acquired business segment, not IBM total TAM."
     },
     {
       "ticker": "INTU",
@@ -266,6 +318,23 @@
       "status": "disclosed",
       "baseUsdB": null,
       "baseYear": null,
+      "share": null,
+      "ticker": "SPCX",
+      "name": "Space Exploration Technologies",
+      "market": "Space, connectivity & AI (company est.)",
+      "tamUsdB": 28500,
+      "tamYear": null,
+      "reportedYear": 2026,
+      "source": "SpaceX",
+      "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1181412/000162828026039276/spaceexplorationtechnologi.htm",
+      "sourceLabel": "2026 IPO registration statement, Business — Our Market Opportunity",
+      "notes": "Management's $28.5T illustrative combined TAM (space $370B, connectivity $1.6T, AI $26.5T), excluding China and Russia. AI includes $22.7T of modeled enterprise application opportunities. Assumptions are broad and speculative; figures are not observed market revenue, revenue forecasts for SpaceX or a valuation. Component horizons differ, so no single reference year or CAGR is asserted."
+    },
+    {
+      "qualifier": "approx",
+      "status": "disclosed",
+      "baseUsdB": null,
+      "baseYear": null,
       "share": {
         "kind": "market share",
         "percent": 38,
@@ -283,6 +352,23 @@
       "sourceUrl": "https://investor.tsmc.com/static/annualReports/2025/english/pdf/2025_tsmc_ar_e_ch2.pdf#page=2",
       "sourceLabel": "2025 annual report, section 2.2.2 Market Overview, published 2026",
       "notes": "TSMC estimates the 2025 Foundry 2.0 market (wafer manufacturing, packaging, testing, mask-making and non-memory IDMs) at $305B; historical estimate, not forecast. Counterpoint's full-year 2025 share is 38%, on its separate $320B market estimate (March 30, 2026 report). Do not derive one from the other. TSMC reported 16% year-on-year market growth, not a multi-year CAGR."
+    },
+    {
+      "qualifier": "approx",
+      "status": "disclosed",
+      "baseUsdB": null,
+      "baseYear": null,
+      "share": null,
+      "ticker": "WM",
+      "name": "Waste Management",
+      "market": "US & Canada waste and recycling",
+      "tamUsdB": 130,
+      "tamYear": null,
+      "reportedYear": 2026,
+      "source": "WM",
+      "sourceUrl": "https://investors.wm.com/static-files/6ee9c44c-7309-4bd1-a9c4-c91e10bde950#page=8",
+      "sourceLabel": "June 17, 2026 investor presentation, slide 8",
+      "notes": "Company estimates approximately $130B U.S. and Canada waste and recycling TAM, including medical and hazardous waste; sources Waste Business Journal and Reports and Insights. The slide compares FY2025 public company revenues but does not explicitly specify the TAM reference year or a market-share percentage. Do not assume company-wide revenue is fully comparable to regional market spend."
     }
   ]
 }
