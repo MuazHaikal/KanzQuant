@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { ResearchStockLogo, ResearchLogoCredit } from "@/components/research-stock-logo";
 import { useId, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, ArrowUpDown, Info } from "lucide-react";
 import { moatComponents, sortMoatRows, type MoatComponent, type MoatRow } from "@/lib/moat-types";
@@ -66,12 +67,13 @@ export function MoatTable({ rows }: { rows: MoatRow[] }) {
         <tbody>
           {sortMoatRows(rows, sort.column, sort.descending).map(row => (
             <tr key={row.ticker}>
-              <th scope="row"><Link href={`/economic-moat/${encodeURIComponent(row.ticker)}`}>{row.ticker}</Link></th>
+              <th scope="row"><Link href={`/economic-moat/${encodeURIComponent(row.ticker)}`} className="research-stock-label"><ResearchStockLogo ticker={row.ticker}/>{row.ticker}</Link></th>
               {moatComponents.map(([key]) => <td key={key}><span className="moat-score" data-score={row.scores[key]}>{row.scores[key] ?? "–"}</span></td>)}
             </tr>
           ))}
         </tbody>
       </table>
+      <ResearchLogoCredit />
     </div>
   );
 }

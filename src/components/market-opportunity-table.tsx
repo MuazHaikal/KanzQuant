@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { ResearchStockLogo, ResearchLogoCredit } from "@/components/research-stock-logo";
 import { useState } from "react";
 import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
 import { formatTam, sortOpportunities, tamCagr, type MarketOpportunity, type OpportunitySort } from "@/lib/market-opportunity";
@@ -31,7 +32,7 @@ export function MarketOpportunityTable({ rows }: { rows: MarketOpportunity[] }) 
       <tbody>{sortOpportunities(rows, sort.column, sort.descending).map(row => {
         const cagr = tamCagr(row);
         return <tr key={row.ticker}>
-          <th scope="row"><Link href={"/equities/" + row.ticker} title={row.name}>{row.ticker}</Link></th>
+          <th scope="row"><Link href={"/equities/" + row.ticker} title={row.name} className="research-stock-label"><ResearchStockLogo ticker={row.ticker}/>{row.ticker}</Link></th>
           <td>{row.market}</td>
           <td><strong>{formatTam(row)}</strong><small>{row.tamYear ? row.tamYear + " est." : row.reportedYear + " disclosed"}</small></td>
           <td>{cagr === null ? "—" : <>{cagr.toFixed(1)}%<small>{row.baseYear}–{row.tamYear}</small></>}</td>
@@ -40,5 +41,6 @@ export function MarketOpportunityTable({ rows }: { rows: MarketOpportunity[] }) 
         </tr>;
       })}</tbody>
     </table>
+    <ResearchLogoCredit />
   </div>;
 }
