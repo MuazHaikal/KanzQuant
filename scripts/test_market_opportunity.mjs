@@ -1,10 +1,10 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import marketOpportunity from "../data/market-opportunity-2026-12-24.json" with {type:"json"};
-import {tamCagr, formatTam, sortOpportunities} from "../src/lib/market-opportunity.ts";
+import {tamCagr, formatTam, formatTamYear, formatTamCagr, sortOpportunities} from "../src/lib/market-opportunity.ts";
 const rows = marketOpportunity.records;
 test("verified snapshot has unique listings and valid estimates", () => {
-  assert.equal(rows.length, 20);
+  assert.equal(rows.length, 25);
   assert.equal(new Set(rows.map(r=>r.ticker)).size, rows.length);
   assert.equal(marketOpportunity.researchDate,"2026-12-24");
   for(const row of rows){
@@ -17,7 +17,7 @@ test("verified snapshot has unique listings and valid estimates", () => {
 test("calculate CAGR only from matching endpoints",()=>{
   const adobe=rows.find(r=>r.ticker==="ADBE");
   assert.ok(Math.abs(tamCagr(adobe)-12.643098)<0.00001);
-  assert.equal(rows.filter(r=>tamCagr(r)!==null).length,5);
+  assert.equal(rows.filter(r=>tamCagr(r)!==null).length,7);
   assert.ok(Math.abs(tamCagr(rows.find(r=>r.ticker==="CRWD"))-((565/260)**0.2-1)*100)<1e-9);
   assert.ok(Math.abs(tamCagr(rows.find(r=>r.ticker==="PANW"))-((340/200)**0.2-1)*100)<1e-9);
   assert.equal(tamCagr(rows.find(r=>r.ticker==="MRVL")),45);
@@ -26,7 +26,7 @@ test("calculate CAGR only from matching endpoints",()=>{
   assert.equal(rows.find(r=>r.ticker==="ADSK").yearBasis,"fiscal");
 });
 test("keep forecast and lower bounds explicit",()=>{
-  assert.equal(formatTam(rows.find(r=>r.ticker==="AMD")),"≈$2T");
+  assert.equal(formatTam(rows.find(r=>r.ticker==="AMD")),"$2T");
   assert.equal(formatTam(rows.find(r=>r.ticker==="ANET")),"$100B+");
   assert.equal(rows.find(r=>r.ticker==="INTU").tamYear,null);
 });
@@ -63,6 +63,29 @@ test("second Economic Moat batch retains distinct market scopes",()=>{
   assert.equal(byTicker.ABT.market,"US cancer diagnostics (Exact Sciences)");
   assert.equal(tamCagr(byTicker.CSCO),9); assert.equal(byTicker.CSCO.baseYear,2025);
   assert.equal(byTicker.IBM.tamYear,2025); assert.equal(tamCagr(byTicker.IBM),null);
-  assert.equal(formatTam(byTicker.SPCX),"≈$28.5T"); assert.equal(byTicker.SPCX.tamYear,null);
+  assert.equal(formatTam(byTicker.SPCX),"$28.5T"); assert.equal(byTicker.SPCX.tamYear,null);
   assert.equal(byTicker.WM.tamUsdB,130); assert.equal(byTicker.WM.share,null);
+});
+
+test("third moat batch preserves market scope, provenance and year",()=>{
+  const byTicker=Object.fromEntries(rows.map(r=>[r.ticker,r]));
+  assert.equal(byTicker.AAPL.tamUsdB,Math.round(982*685/1000));
+  assert.equal(byTicker.AAPL.share.percent,50);
+  assert.equal(tamCagr(byTicker.CRM),13);
+  assert.equal(formatTam(byTicker.CRM),"$290B+");
+  assert.ok(Math.abs(tamCagr(byTicker.ORCL)-((287/222)-1)*100)<1e-9);
+  assert.equal(byTicker.TSLA.status,"disclosed");
+  assert.equal(byTicker.TSLA.tamYear,2025);
+  assert.equal(formatTam(byTicker.TXN),"$100B+");
+  assert.equal(tamCagr(byTicker.TXN),null);
+});
+test("compact display omits approximation symbols and fiscal prefixes",()=>{
+  for(const row of rows){
+    assert.ok(!formatTam(row).includes("≈"));
+    assert.ok(!formatTamYear(row).includes("FY"));
+    const cagr=tamCagr(row);
+    if(cagr!==null) assert.ok(!formatTamCagr(row,cagr).includes("≈"));
+  }
+  assert.equal(formatTamYear(rows.find(r=>r.ticker==="ADSK")),"2029 est.");
+  assert.equal(formatTamCagr(rows.find(r=>r.ticker==="CSCO"),9),"9%");
 });

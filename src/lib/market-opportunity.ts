@@ -11,7 +11,15 @@ export function tamCagr(row: MarketOpportunity): number | null {
 
 export function formatTam(row: MarketOpportunity) {
   const value = row.tamUsdB >= 1000 ? "$" + row.tamUsdB / 1000 + "T" : "$" + row.tamUsdB + "B";
-  return row.qualifier === "lower" ? value + "+" : "≈" + value;
+  return row.qualifier === "lower" ? value + "+" : value;
+}
+
+export function formatTamYear(row: MarketOpportunity) {
+  return row.tamYear ? row.tamYear + " est." : row.reportedYear + " disclosed";
+}
+
+export function formatTamCagr(row: MarketOpportunity, cagr: number) {
+  return ("reportedCagr" in row && typeof row.reportedCagr === "number" ? cagr.toFixed(0) : cagr.toFixed(1)) + "%";
 }
 
 export type OpportunitySort = "ticker" | "tam" | "growth";

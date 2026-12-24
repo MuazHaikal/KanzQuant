@@ -4,6 +4,29 @@
   "currency": "USD",
   "records": [
     {
+      "qualifier": "approx",
+      "status": "forecast",
+      "baseUsdB": null,
+      "baseYear": null,
+      "share": {
+        "kind": "revenue share",
+        "percent": 50,
+        "scope": "Global smartphones, Q3",
+        "reportedYear": 2026,
+        "sourceUrl": "https://counterpointresearch.com/en/insights/global-smartphone-revenue-defies-shipment-slump-rising-3-yoy"
+      },
+      "ticker": "AAPL",
+      "name": "Apple",
+      "market": "Global smartphones",
+      "tamUsdB": 673,
+      "tamYear": 2028,
+      "reportedYear": 2026,
+      "source": "IDC",
+      "sourceUrl": "https://www.idc.com/resource-center/blog/smartphones-and-pcs-forecast-to-drop-by-double-digits-in-2027/",
+      "sourceLabel": "IDC November 2026 Worldwide Quarterly Mobile Phone Tracker forecast",
+      "notes": "Calculated market value using worldwide 2028 shipment forecast of 982 million and estimated ASP of $685: $672.67B, rounded to $673B. Smartphone segment only, excluding other Apple businesses. Share is preliminary Q3 2026 wholesale smartphone revenue share from Counterpoint, not a 2028 projection or unit share."
+    },
+    {
       "qualifier": "lower",
       "status": "disclosed",
       "baseUsdB": null,
@@ -94,6 +117,24 @@
       "sourceUrl": "https://s21.q4cdn.com/861911615/files/doc_events/2025/Sep/11/Arista-2025-Analyst-Day.pdf#page=24",
       "sourceLabel": "Analyst Day, September 2025, slides 24–25",
       "notes": "The disclosed Ethernet switching share (Dell'Oro, August 2025, excluding China) is narrower than the overall 2029 TAM. Do not divide or compare them as if the scopes match."
+    },
+    {
+      "qualifier": "lower",
+      "status": "forecast",
+      "baseUsdB": null,
+      "baseYear": 2022,
+      "share": null,
+      "ticker": "CRM",
+      "name": "Salesforce",
+      "market": "CRM, digital, platform & data software",
+      "tamUsdB": 290,
+      "tamYear": 2026,
+      "reportedYear": 2022,
+      "reportedCagr": 13,
+      "source": "Salesforce",
+      "sourceUrl": "https://s205.q4cdn.com/626266368/files/doc_financials/2023/ar/FY23-Salesforce-Investor-Day-2022-Sept-21-1.pdf#page=8",
+      "sourceLabel": "September 2022 Investor Day, slide 8, Gartner-based TAM",
+      "notes": "Historical 2022 forecast for 2026, not confirmed actual market spending. The reported four-year CAGR of 13% applies to the combined software scope including acquisitions. More recent 2026 company presentation uses a broader AI and total software spending definition; not directly comparable."
     },
     {
       "qualifier": "approx",
@@ -265,6 +306,23 @@
     {
       "qualifier": "approx",
       "status": "forecast",
+      "baseUsdB": 222,
+      "baseYear": 2025,
+      "share": null,
+      "ticker": "ORCL",
+      "name": "Oracle",
+      "market": "Global cloud infrastructure (IaaS)",
+      "tamUsdB": 287,
+      "tamYear": 2026,
+      "reportedYear": 2026,
+      "source": "Gartner",
+      "sourceUrl": "https://www.gartner.com/en/newsroom/press-releases/2026-07-27-gartner-forecasts-worldwide-it-spending-to-grow-14-point-2-percent-in-2026-totaling-6-point-37-trillion",
+      "sourceLabel": "Gartner July 2026 worldwide IT spending forecast, table 1",
+      "notes": "Industry spending proxy for Oracle cloud infrastructure opportunity, not Oracle revenue or its whole portfolio. 2025 estimate $222B, 2026 forecast $287B; one-year CAGR calculated from rounded values (29.3%)."
+    },
+    {
+      "qualifier": "approx",
+      "status": "forecast",
       "baseUsdB": 200,
       "baseYear": 2025,
       "share": null,
@@ -335,6 +393,23 @@
       "status": "disclosed",
       "baseUsdB": null,
       "baseYear": null,
+      "share": null,
+      "ticker": "TSLA",
+      "name": "Tesla",
+      "market": "Global electric cars (BEV & PHEV)",
+      "tamUsdB": 860,
+      "tamYear": 2025,
+      "reportedYear": 2026,
+      "source": "IEA",
+      "sourceUrl": "https://www.iea.org/files/857aa690-2a43-453f-9f12-147cc8f0a1dd/GlobalEVOutlook2026.pdf#page=64",
+      "sourceLabel": "IEA Global EV Outlook 2026, p. 64 (CC BY 4.0)",
+      "notes": "Observed-period estimated global electric-car spending in 2025, including government support and both battery-electric and plug-in hybrid cars; broad automotive market proxy, excludes Tesla energy and robotaxi markets. No matching market-value CAGR or share verified."
+    },
+    {
+      "qualifier": "approx",
+      "status": "disclosed",
+      "baseUsdB": null,
+      "baseYear": null,
       "share": {
         "kind": "market share",
         "percent": 38,
@@ -352,6 +427,23 @@
       "sourceUrl": "https://investor.tsmc.com/static/annualReports/2025/english/pdf/2025_tsmc_ar_e_ch2.pdf#page=2",
       "sourceLabel": "2025 annual report, section 2.2.2 Market Overview, published 2026",
       "notes": "TSMC estimates the 2025 Foundry 2.0 market (wafer manufacturing, packaging, testing, mask-making and non-memory IDMs) at $305B; historical estimate, not forecast. Counterpoint's full-year 2025 share is 38%, on its separate $320B market estimate (March 30, 2026 report). Do not derive one from the other. TSMC reported 16% year-on-year market growth, not a multi-year CAGR."
+    },
+    {
+      "qualifier": "lower",
+      "status": "disclosed",
+      "baseUsdB": null,
+      "baseYear": null,
+      "share": null,
+      "ticker": "TXN",
+      "name": "Texas Instruments",
+      "market": "Analog & embedded processing chips",
+      "tamUsdB": 100,
+      "tamYear": null,
+      "reportedYear": 2026,
+      "source": "Texas Instruments",
+      "sourceUrl": "https://investor.ti.com/static-files/285c885f-42b8-4fb2-a7e3-8284f9413f2f#page=5",
+      "sourceLabel": "Texas Instruments 2026 investor overview, p. 5",
+      "notes": "Company describes combined analog and embedded processing as a market of more than $100B. Lower bound, no specific observation year or matched comparable CAGR/share."
     },
     {
       "qualifier": "approx",
