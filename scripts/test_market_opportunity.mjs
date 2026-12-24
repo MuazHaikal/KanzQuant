@@ -4,7 +4,7 @@ import marketOpportunity from "../data/market-opportunity-2026-12-24.json" with 
 import {tamCagr, formatTam, sortOpportunities} from "../src/lib/market-opportunity.ts";
 const rows = marketOpportunity.records;
 test("verified snapshot has unique listings and valid estimates", () => {
-  assert.equal(rows.length, 10);
+  assert.equal(rows.length, 15);
   assert.equal(new Set(rows.map(r=>r.ticker)).size, rows.length);
   assert.equal(marketOpportunity.researchDate,"2026-12-24");
   for(const row of rows){
@@ -41,4 +41,18 @@ test("sort direction and missing-last",()=>{
   assert.equal(sortOpportunities(rows,"growth",true)[0].ticker,"MRVL");
   assert.equal(sortOpportunities(rows,"growth",false)[0].ticker,"PANW");
   for(const direction of [true,false]) assert.equal(tamCagr(sortOpportunities(rows,"growth",direction).at(-1)),null);
+});
+
+test("new Economic Moat coverage preserves source scope and estimate years",()=>{
+  for(const ticker of ["HD","MU","NOW","OKTA","TSM"]) assert.ok(rows.some(r=>r.ticker===ticker));
+  const hd=rows.find(r=>r.ticker==="HD");
+  assert.equal(hd.tamUsdB,1200); assert.equal(hd.share.scope,"2025 TAM ($1.1T)");
+  const mu=rows.find(r=>r.ticker==="MU");
+  assert.equal(mu.tamUsdB,200); assert.equal(mu.tamYear,2027);
+  const now=rows.find(r=>r.ticker==="NOW");
+  assert.equal(now.tamUsdB,600); assert.equal(now.tamYear,2028);
+  assert.equal(rows.find(r=>r.ticker==="OKTA").tamYear,null);
+  const tsm=rows.find(r=>r.ticker==="TSM");
+  assert.equal(tsm.tamYear,2025); assert.equal(tsm.status,"disclosed"); assert.equal(tsm.share.percent,38);
+  for(const ticker of ["HD","MU","NOW","OKTA","TSM"]) assert.equal(tamCagr(rows.find(r=>r.ticker===ticker)),null);
 });

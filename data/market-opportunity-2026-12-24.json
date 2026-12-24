@@ -96,6 +96,29 @@
       "notes": "Company estimates of $260B CY29 and $565B CY34 for CrowdStrike's existing security categories, excluding incremental opportunities from proposed Zscaler acquisition announced 23 Nov 2026 (https://ir.crowdstrike.com/news-releases/news-release-details/crowdstrike-acquire-zscaler-bringing-network-security-and-zero/). CAGR is calculated from rounded forecast endpoints."
     },
     {
+      "qualifier": "approx",
+      "status": "disclosed",
+      "baseUsdB": null,
+      "baseYear": null,
+      "share": {
+        "kind": "market share",
+        "percent": 15,
+        "scope": "2025 TAM ($1.1T)",
+        "reportedYear": 2025,
+        "sourceUrl": "https://ir.homedepot.com/~/media/Files/H/HomeDepot-IR/reports-and-presentations/2025-investor-conference-presentation.pdf#page=3"
+      },
+      "ticker": "HD",
+      "name": "The Home Depot",
+      "market": "Home improvement & pro supplies",
+      "tamUsdB": 1200,
+      "tamYear": null,
+      "reportedYear": 2026,
+      "source": "Home Depot",
+      "sourceUrl": "https://ir.homedepot.com/news-releases/2026/07-30-2026-210819756",
+      "sourceLabel": "Organizational realignment, July 30, 2026",
+      "notes": "Company disclosed an expanded $1.2T TAM serving consumers and professional customers. The approximately 15% share is from the separate 2025 investor conference, based on the prior $1.1T market definition; not a share of the new $1.2T TAM. Growth from acquisition-driven scope changes is not a comparable market CAGR."
+    },
+    {
       "ticker": "INTU",
       "name": "Intuit",
       "market": "Business & consumer platforms",
@@ -135,6 +158,57 @@
       "sourceUrl": "https://investor.marvell.com/_assets/_c8b5c7be7627f26c20be25056bbe4c06/marvell/db/3711/35439/file/marvell-investor-day-2026-presentaion-deck-print-version.pdf#page=32",
       "sourceLabel": "2026 Investor Day, Growth across the stack, p. 32",
       "notes": "Management reports approximately $400B CY30 standalone TAM and approximately 45% CY25–30 CAGR, including data center, communications and other markets. Uses reported CAGR without reconstructing a base from rounded values. Excludes proposed Lumentum combination (Dec 22 2026 prospectus: https://investor.marvell.com/sec-filings/all-sec-filings/content/0001104659-26-140110/tm2630233-11_424b3.htm)."
+    },
+    {
+      "qualifier": "approx",
+      "status": "forecast",
+      "baseUsdB": null,
+      "baseYear": null,
+      "share": null,
+      "ticker": "MU",
+      "name": "Micron Technology",
+      "market": "High-bandwidth memory (HBM)",
+      "tamUsdB": 200,
+      "tamYear": 2027,
+      "reportedYear": 2026,
+      "source": "Micron",
+      "sourceUrl": "https://s25.q4cdn.com/621799436/files/doc_financials/2027/q1/Q1FY27-Prepared-Remarks.pdf#page=3",
+      "sourceLabel": "Q1 FY27 earnings call prepared remarks, Dec 17, 2026, p. 3",
+      "notes": "Management expects calendar 2027 HBM industry TAM to approach $200B, roughly triple year-on-year. This is a product segment, not the entire memory market. No explicit comparable base amount or multi-year CAGR in the updated disclosure; do not reuse the superseded December 2025 projection."
+    },
+    {
+      "qualifier": "approx",
+      "status": "forecast",
+      "baseUsdB": null,
+      "baseYear": null,
+      "share": null,
+      "ticker": "NOW",
+      "name": "ServiceNow",
+      "market": "Enterprise AI, data, workflows & security",
+      "tamUsdB": 600,
+      "tamYear": 2028,
+      "reportedYear": 2026,
+      "source": "ServiceNow",
+      "sourceUrl": "https://s205.q4cdn.com/916135447/files/doc_presentation/2026/ServiceNow-FAD-2026.pdf#page=8",
+      "sourceLabel": "Financial Analyst Day 2026, slide 8",
+      "notes": "Company forecast based on Gartner research and internal and other research. The earlier $275B opportunity was defined for the AI platform; the expanded AI control tower includes data, workflows and security. Do not calculate a fixed-scope CAGR from these different portfolio stages."
+    },
+    {
+      "qualifier": "approx",
+      "status": "disclosed",
+      "baseUsdB": null,
+      "baseYear": null,
+      "share": null,
+      "ticker": "OKTA",
+      "name": "Okta",
+      "market": "Workforce & customer identity",
+      "tamUsdB": 80,
+      "tamYear": null,
+      "reportedYear": 2026,
+      "source": "Okta",
+      "sourceUrl": "https://s205.q4cdn.com/566291348/files/doc_financials/2026/q4/Okta-Q4-FY26-Earnings-Call_Transcript.pdf#page=12",
+      "sourceLabel": "Q4 FY26 public earnings call transcript, p. 12; confirmed by Q3 FY27 investor presentation",
+      "notes": "Management describes $80B identity TAM, distinct from approximately $20B in observed vendor spend. The December 1, 2026 Q3 FY27 investor presentation also states $80B. No explicit forecast reference year or comparable base; no CAGR or market share inferred."
     },
     {
       "qualifier": "approx",
@@ -186,6 +260,29 @@
       "sourceUrl": "https://investor.synopsys.com/news/news-details/2025/Synopsys-Completes-Acquisition-of-Ansys/",
       "sourceLabel": "Ansys acquisition completion, 17 July 2025, note 1",
       "notes": "Combined market size based on 2023 management estimates, explicitly identified in footnote 1 of the 2025 disclosure; not a current 2026 estimate or a future forecast. No matching endpoints or share disclosed."
+    },
+    {
+      "qualifier": "approx",
+      "status": "disclosed",
+      "baseUsdB": null,
+      "baseYear": null,
+      "share": {
+        "kind": "market share",
+        "percent": 38,
+        "scope": "Foundry 2.0 (Counterpoint)",
+        "reportedYear": 2025,
+        "sourceUrl": "https://counterpointresearch.com/en/insights/global-foundry-20-revenue-rises-25-yoy-to-a-record-966-billion-in-as-advanced"
+      },
+      "ticker": "TSM",
+      "name": "Taiwan Semiconductor Manufacturing",
+      "market": "Foundry 2.0 (incl. packaging & testing)",
+      "tamUsdB": 305,
+      "tamYear": 2025,
+      "reportedYear": 2026,
+      "source": "TSMC",
+      "sourceUrl": "https://investor.tsmc.com/static/annualReports/2025/english/pdf/2025_tsmc_ar_e_ch2.pdf#page=2",
+      "sourceLabel": "2025 annual report, section 2.2.2 Market Overview, published 2026",
+      "notes": "TSMC estimates the 2025 Foundry 2.0 market (wafer manufacturing, packaging, testing, mask-making and non-memory IDMs) at $305B; historical estimate, not forecast. Counterpoint's full-year 2025 share is 38%, on its separate $320B market estimate (March 30, 2026 report). Do not derive one from the other. TSMC reported 16% year-on-year market growth, not a multi-year CAGR."
     }
   ]
 }
