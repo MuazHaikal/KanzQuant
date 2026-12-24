@@ -3,6 +3,7 @@ import type snapshot from "../../data/market-opportunity-2026-12-24.json";
 export type MarketOpportunity = typeof snapshot.records[number];
 
 export function tamCagr(row: MarketOpportunity): number | null {
+  if ("reportedCagr" in row && typeof row.reportedCagr === "number" && Number.isFinite(row.reportedCagr) && row.baseYear !== null && row.tamYear !== null && row.tamYear > row.baseYear) return row.reportedCagr;
   if (row.baseUsdB === null || row.baseYear === null || row.tamYear === null ||
       row.baseUsdB <= 0 || row.tamUsdB <= 0 || row.tamYear <= row.baseYear || row.qualifier !== "approx") return null;
   return (Math.pow(row.tamUsdB / row.baseUsdB, 1 / (row.tamYear - row.baseYear)) - 1) * 100;

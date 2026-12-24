@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ResearchStockLogo, ResearchLogoCredit } from "@/components/research-stock-logo";
+import { ResearchStockLogo } from "@/components/research-stock-logo";
 import { useId, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, ArrowUpDown, Info } from "lucide-react";
 import { moatComponents, sortMoatRows, type MoatComponent, type MoatRow } from "@/lib/moat-types";
@@ -73,7 +73,6 @@ export function MoatTable({ rows }: { rows: MoatRow[] }) {
           ))}
         </tbody>
       </table>
-      <ResearchLogoCredit />
     </div>
   );
 }

@@ -4,7 +4,7 @@ import marketOpportunity from "../data/market-opportunity-2026-12-24.json" with 
 import {tamCagr, formatTam, sortOpportunities} from "../src/lib/market-opportunity.ts";
 const rows = marketOpportunity.records;
 test("verified snapshot has unique listings and valid estimates", () => {
-  assert.equal(rows.length, 5);
+  assert.equal(rows.length, 10);
   assert.equal(new Set(rows.map(r=>r.ticker)).size, rows.length);
   assert.equal(marketOpportunity.researchDate,"2026-12-24");
   for(const row of rows){
@@ -17,7 +17,13 @@ test("verified snapshot has unique listings and valid estimates", () => {
 test("calculate CAGR only from matching endpoints",()=>{
   const adobe=rows.find(r=>r.ticker==="ADBE");
   assert.ok(Math.abs(tamCagr(adobe)-12.643098)<0.00001);
-  assert.equal(rows.filter(r=>tamCagr(r)!==null).length,1);
+  assert.equal(rows.filter(r=>tamCagr(r)!==null).length,4);
+  assert.ok(Math.abs(tamCagr(rows.find(r=>r.ticker==="CRWD"))-((565/260)**0.2-1)*100)<1e-9);
+  assert.ok(Math.abs(tamCagr(rows.find(r=>r.ticker==="PANW"))-((340/200)**0.2-1)*100)<1e-9);
+  assert.equal(tamCagr(rows.find(r=>r.ticker==="MRVL")),45);
+  assert.equal(tamCagr(rows.find(r=>r.ticker==="SNPS")),null);
+  assert.equal(rows.find(r=>r.ticker==="SNPS").tamYear,2023);
+  assert.equal(rows.find(r=>r.ticker==="ADSK").yearBasis,"fiscal");
 });
 test("keep forecast and lower bounds explicit",()=>{
   assert.equal(formatTam(rows.find(r=>r.ticker==="AMD")),"≈$2T");
@@ -31,6 +37,8 @@ test("share measures have explicit scopes and do not conflate penetration",()=>{
 });
 test("sort direction and missing-last",()=>{
   assert.equal(sortOpportunities(rows,"tam",true)[0].ticker,"AMD");
-  assert.equal(sortOpportunities(rows,"tam",false)[0].ticker,"ANET");
-  for(const direction of [true,false]) assert.equal(sortOpportunities(rows,"growth",direction)[0].ticker,"ADBE");
+  assert.equal(sortOpportunities(rows,"tam",false)[0].ticker,"SNPS");
+  assert.equal(sortOpportunities(rows,"growth",true)[0].ticker,"MRVL");
+  assert.equal(sortOpportunities(rows,"growth",false)[0].ticker,"PANW");
+  for(const direction of [true,false]) assert.equal(tamCagr(sortOpportunities(rows,"growth",direction).at(-1)),null);
 });

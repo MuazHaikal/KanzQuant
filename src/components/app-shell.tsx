@@ -10,7 +10,7 @@ import { GlobalSearch, type SearchItem } from "./global-search";
 
 export type ShellTicker = [label: string, value: string, delta: string, tone: "up" | "down" | "warn"];
 
-export function AppShell({ children, dataMode, asOf, updatedAt, ticker, searchItems }: {
+export function AppShell({ children, dataMode, asOf, ticker, searchItems }: {
   children: React.ReactNode; dataMode: "demo" | "database"; asOf: string; updatedAt: string;
   ticker: ShellTicker[];
   searchItems: SearchItem[];
@@ -21,7 +21,7 @@ export function AppShell({ children, dataMode, asOf, updatedAt, ticker, searchIt
       <Link className="brand" href="/">KanzQuant</Link>
       <div className="top-context"><span><strong>US Macro</strong></span><span>As of <strong>{asOf}</strong></span></div>
       <GlobalSearch items={searchItems}/>
-      <div className="system-status mono"><span className="status-dot"/>{dataMode === "database" ? <><Link href="/data">Data details</Link>&nbsp; <span className="updated">Macro research built {updatedAt}</span></> : "DEMO FEED · EXPLICIT MODE"}</div>
+      {dataMode === "demo" && <div className="system-status mono"><span className="status-dot"/>DEMO FEED · EXPLICIT MODE</div>}
       <ResearchHelp/>
       <Appearance/>
     </header>

@@ -21,6 +21,24 @@
       "notes": "Adobe's combined opportunity estimate based on external research. Both endpoints are approximate; TAM CAGR is calculated from those estimates. Not an observed industry CAGR."
     },
     {
+      "qualifier": "approx",
+      "status": "forecast",
+      "baseUsdB": null,
+      "baseYear": null,
+      "share": null,
+      "ticker": "ADSK",
+      "name": "Autodesk",
+      "market": "Design & make software",
+      "tamUsdB": 78,
+      "tamYear": 2029,
+      "reportedYear": 2026,
+      "yearBasis": "fiscal",
+      "source": "Autodesk",
+      "sourceUrl": "https://adsknews.autodesk.com/app/uploads/2026/05/MaintainX-investor-presentation.pdf#page=10",
+      "sourceLabel": "MaintainX investor presentation, May 2026, p. 10",
+      "notes": "FY29 Design & Make TAM, based on Cambashi and Autodesk estimates. Excludes the separately disclosed $40B operations TAM; no comparable growth endpoints or market share provided."
+    },
+    {
       "ticker": "AMD",
       "name": "Advanced Micro Devices",
       "market": "Data center, PC, edge & embedded silicon",
@@ -61,6 +79,23 @@
       "notes": "The disclosed Ethernet switching share (Dell'Oro, August 2025, excluding China) is narrower than the overall 2029 TAM. Do not divide or compare them as if the scopes match."
     },
     {
+      "qualifier": "approx",
+      "status": "forecast",
+      "baseUsdB": 260,
+      "baseYear": 2029,
+      "share": null,
+      "ticker": "CRWD",
+      "name": "CrowdStrike",
+      "market": "Cybersecurity (standalone)",
+      "tamUsdB": 565,
+      "tamYear": 2034,
+      "reportedYear": 2026,
+      "source": "CrowdStrike",
+      "sourceUrl": "https://ir.crowdstrike.com/static-files/4a7edbf0-1cc6-43dc-ab90-be521a1991d6#page=7",
+      "sourceLabel": "2026 investor presentation, Our Large and Expanding TAM, p. 7",
+      "notes": "Company estimates of $260B CY29 and $565B CY34 for CrowdStrike's existing security categories, excluding incremental opportunities from proposed Zscaler acquisition announced 23 Nov 2026 (https://ir.crowdstrike.com/news-releases/news-release-details/crowdstrike-acquire-zscaler-bringing-network-security-and-zero/). CAGR is calculated from rounded forecast endpoints."
+    },
+    {
       "ticker": "INTU",
       "name": "Intuit",
       "market": "Business & consumer platforms",
@@ -84,6 +119,41 @@
       "notes": "Management describes a $300B+ TAM, including business and consumer platforms, and 7% penetration. No explicit TAM reference year on those slides. Penetration is company-reported, not independently measured market share."
     },
     {
+      "qualifier": "approx",
+      "status": "forecast",
+      "baseUsdB": null,
+      "baseYear": 2025,
+      "share": null,
+      "ticker": "MRVL",
+      "name": "Marvell Technology",
+      "market": "Chips & connectivity (standalone)",
+      "tamUsdB": 400,
+      "tamYear": 2030,
+      "reportedYear": 2026,
+      "reportedCagr": 45,
+      "source": "Marvell",
+      "sourceUrl": "https://investor.marvell.com/_assets/_c8b5c7be7627f26c20be25056bbe4c06/marvell/db/3711/35439/file/marvell-investor-day-2026-presentaion-deck-print-version.pdf#page=32",
+      "sourceLabel": "2026 Investor Day, Growth across the stack, p. 32",
+      "notes": "Management reports approximately $400B CY30 standalone TAM and approximately 45% CY25–30 CAGR, including data center, communications and other markets. Uses reported CAGR without reconstructing a base from rounded values. Excludes proposed Lumentum combination (Dec 22 2026 prospectus: https://investor.marvell.com/sec-filings/all-sec-filings/content/0001104659-26-140110/tm2630233-11_424b3.htm)."
+    },
+    {
+      "qualifier": "approx",
+      "status": "forecast",
+      "baseUsdB": 200,
+      "baseYear": 2025,
+      "share": null,
+      "ticker": "PANW",
+      "name": "Palo Alto Networks",
+      "market": "Cybersecurity & observability",
+      "tamUsdB": 340,
+      "tamYear": 2030,
+      "reportedYear": 2026,
+      "source": "Palo Alto Networks",
+      "sourceUrl": "https://investors.paloaltonetworks.com/static-files/8864c425-7c5d-4471-85c9-cdbf9072cfe5#page=18",
+      "sourceLabel": "Q4 FY26 earnings presentation, p. 18",
+      "notes": "Management's rounded CY25 and CY30 market estimates for network security, cloud/SOC/observability and identity. Derived growth refers to the combined addressable portfolio, which includes expanding AI security opportunities, not a fixed-category independent industry growth rate."
+    },
+    {
       "ticker": "QCOM",
       "name": "Qualcomm",
       "market": "Connected devices & edge computing",
@@ -99,6 +169,23 @@
       "sourceUrl": "https://investor.qualcomm.com/news-events/press-releases/news-details/2024/Qualcomm-Sets-New-Growth-Targets-Showcasing-Companys-Opportunity-as-On-Device-AI-Accelerates-Demand-for-its-Technologies/default.aspx",
       "sourceLabel": "Investor Day 2024",
       "notes": "Management's expanded edge computing opportunity by 2030. No comparable base-year market size or current market share in the cited disclosure."
+    },
+    {
+      "qualifier": "approx",
+      "status": "disclosed",
+      "baseUsdB": null,
+      "baseYear": null,
+      "share": null,
+      "ticker": "SNPS",
+      "name": "Synopsys",
+      "market": "Chip design, IP & simulation",
+      "tamUsdB": 31,
+      "tamYear": 2023,
+      "reportedYear": 2025,
+      "source": "Synopsys",
+      "sourceUrl": "https://investor.synopsys.com/news/news-details/2025/Synopsys-Completes-Acquisition-of-Ansys/",
+      "sourceLabel": "Ansys acquisition completion, 17 July 2025, note 1",
+      "notes": "Combined market size based on 2023 management estimates, explicitly identified in footnote 1 of the 2025 disclosure; not a current 2026 estimate or a future forecast. No matching endpoints or share disclosed."
     }
   ]
 }

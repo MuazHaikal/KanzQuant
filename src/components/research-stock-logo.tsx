@@ -16,5 +16,5 @@ export function ResearchStockLogo({ ticker }: { ticker: string }) {
 }
 
 export function ResearchLogoCredit() {
-  return key ? <p className="research-logo-credit"><a href="https://logo.dev" target="_blank" rel="noopener noreferrer">Logos provided by Logo.dev</a></p> : null;
+  return key ? <p className="research-logo-credit"><a href="https://logo.dev" target="_blank" rel="noopener noreferrer">Company logos: Logo.dev</a></p> : null;
 }
