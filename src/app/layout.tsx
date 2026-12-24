@@ -64,7 +64,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         ...factors.map(f=>({label:f[0].toUpperCase()+f.slice(1),href:"/focus/factor/"+f,kind:"Factor"})),
         ...catalogue.map(s=>({label:s.name+" · "+s.externalId,href:"/chart?series="+encodeURIComponent(s.externalId),kind:"Macro",keywords:s.category+" "+snapshot.features.filter(f=>f.source===s.externalId).map(f=>f.group+" "+f.description).join(" ")})),
         ...(snapshot.state_vectors??[]).filter(v=>v.date<snapshot.as_of).map(v=>({label:v.date,href:"/focus/analogue/"+v.date,kind:"Historical date"})),
-        ...[["Overview","/"],["Equities","/equities"],["Equity Screener","/equities/screener"],["Industry Overview","/industry-overview"],["Evidence Library","/evidence"],["Chart Explorer","/chart"],["Indicators","/macro"],["Historical Analogues","/similarity"],["Market Environment","/regimes"],["Forecastability","/research/forecast"],["Data Catalogue","/data"],["Market History","/focus/market"]].map(([label,href])=>({label,href,kind:"Module"}))
+        ...[["Overview","/"],["Equities","/equities"],["Equity Screener","/equities/screener"],["Industry Overview","/industry-overview"],["Market Opportunity","/market-opportunity"],["Evidence Library","/evidence"],["Chart Explorer","/chart"],["Indicators","/macro"],["Historical Analogues","/similarity"],["Market Environment","/regimes"],["Forecastability","/research/forecast"],["Data Catalogue","/data"],["Market History","/focus/market"]].map(([label,href])=>({label,href,kind:"Module"}))
       ]}>{children}</AppShell></body>
     </html>
   );

@@ -9,7 +9,7 @@ import "./research-navigation.css";
 
 const sections = [
   { name: "Overview", href: "/", links: [] },
-  { name: "Equities", href: "/equities", links: [["Discover", "/equities"], ["Screener", "/equities/screener"], ["Economic Moat", "/economic-moat"]] },
+  { name: "Equities", href: "/equities", links: [["Discover", "/equities"], ["Screener", "/equities/screener"], ["Economic Moat", "/economic-moat"], ["Market Opportunity", "/market-opportunity"]] },
   { name: "Industry Overview", href: "/industry-overview", links: [] },
   { name: "Chart Explorer", href: "/chart", links: [] },
   { name: "Evidence Library", href: "/evidence", links: [] },
