@@ -20,9 +20,13 @@
 .opportunity-notes h2 { font-size:14px; font-weight:600; }
 .opportunity-stock {width:12%} .opportunity-market {width:27%} .opportunity-tam {width:17%} .opportunity-cagr {width:13%} .opportunity-share {width:19%} .opportunity-source {width:12%}
 @media(max-width:700px) {
- .opportunity-table {min-width:344px;line-height:1.25}
- .opportunity-table :is(th,td) {padding:4px 3px}
+ .opportunity-table {min-width:320px;line-height:1.3}
+ .opportunity-table .research-stock-label { flex-direction:row; flex-wrap:wrap; align-items:center; gap:2px; max-width:100%; }
+ .opportunity-table .research-stock-logo { width:14px;height:14px; }
+ .opportunity-table thead th { overflow-wrap:normal; }
+ .opportunity-table :is(th,td):nth-child(6) { white-space:nowrap; }
+ .opportunity-table :is(th,td) {padding:4px 2px}
  .opportunity-table button svg {width:9px;height:9px}
  .opportunity-table th:not([aria-sort]) button svg {display:none}
- .opportunity-stock {width:13%} .opportunity-market {width:25%} .opportunity-tam {width:17%} .opportunity-cagr {width:13%} .opportunity-share {width:20%} .opportunity-source {width:12%}
+ .opportunity-stock {width:16%} .opportunity-market {width:24%} .opportunity-tam {width:17%} .opportunity-cagr {width:12%} .opportunity-share {width:20%} .opportunity-source {width:11%}
 }
