@@ -42,6 +42,8 @@ Use the [kanzquant-research-ui skill](.agents/skills/kanzquant-research-ui/SKILL
 
 ## Strategy research
 
+- Avoid dropdowns, accordions and expandable controls across KanzQuant. Use direct actions and dedicated screens for history, methodology and connections. Keep the composer free of selectors, example lists and duplicate session controls. The conversational workspace has no dataset update label. Keep dates on data pages. Use Drawdown for maximum drawdown in the strategy UI.
+
 - Use STRATEGIES.md for versions, the release checklist and operator procedures. Keep the compact six-column board grouped by comparable cohort. Place research conversations on /strategies/research and reports on one scrollable page. Wrap primary labels at mobile widths.
 - Validate every proposal, calculate every statistic in the independent engine and version changes to rules, fees or market inputs. Preserve closed-session cutoffs and the sealed holdout. Re-run the deterministic, access-control and responsive checks on relevant changes.
 - Keep private work owner-scoped. Require contributor consent and a verified publication rights record for anonymous release. Keep official ranking closed for retrospective universes. No live broker connection, arbitrary code or unbudgeted provider fallback.

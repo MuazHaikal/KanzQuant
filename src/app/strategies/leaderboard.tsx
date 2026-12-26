@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { pct, num, scope } from "@/lib/strategies/spec";
 import type { Listing } from "@/lib/strategies/store";
-const headers = ["Strategy", "Period", "Universe", "CAGR", "MDD", "Sharpe"];
+const headers = ["Strategy", "Period", "Universe", "CAGR", "Drawdown", "Sharpe"];
 const definitions = [
   "Strategy name",
   "Actual backtest dates",

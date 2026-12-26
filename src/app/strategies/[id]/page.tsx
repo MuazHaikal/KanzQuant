@@ -28,7 +28,7 @@ export default async function Strategy({ params }: { params: Promise<{ id: strin
   });
   const metrics = {
     "Net CAGR": pct(m.cagr),
-    "Max drawdown": pct(m.mdd),
+    "Drawdown": pct(m.mdd),
     Sharpe: num(m.sharpe),
     "Closed trades": m.count,
     "Win rate": pct(m.win),
@@ -61,7 +61,7 @@ export default async function Strategy({ params }: { params: Promise<{ id: strin
         ))}
       </dl>
       <p>
-        CAGR is compound annual growth. MDD is maximum peak-to-trough loss. Sharpe uses daily net returns,
+        CAGR is compound annual growth. Drawdown is maximum peak-to-trough loss. Sharpe uses daily net returns,
         zero cash rate and 252 sessions per year. Trade statistics exclude {r.open} open positions marked to
         market.
       </p>

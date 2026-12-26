@@ -25,12 +25,13 @@ const base = process.env.KQ_URL || "http://127.0.0.1:3347";
             nav.scrollWidth - nav.clientWidth,
             document.documentElement.scrollWidth - innerWidth,
             document.querySelector(".kqs").scrollWidth - document.querySelector(".kqs").clientWidth,
-            document.querySelector(".workspace-page-update").innerText,
+            document.querySelector(".workspace-page-update")?.innerText ?? "",
           ];
         });
         assert.deepEqual(info.slice(0, 4), [4, 0, 0, 0], label + width + theme + " " + JSON.stringify(info));
-        if (["report", "results"].includes(label)) assert.ok(!info[4].includes("—"));
-        assert.match(info[4], /^Updated as at: (—|\d\d \w+ \d{4})/);
+        if (["report"].includes(label)) assert.ok(!info[4].includes("—"));
+        if (["workspace", "results", "comparison"].includes(label)) assert.equal(info[4], "");
+        else assert.match(info[4], /^Updated as at: (—|\d\d \w+ \d{4})/);
         if (process.env.KQ_SCREEN && [375, 1366].includes(width))
           await page.screenshot({ path: ".cache/" + label + width + theme + ".png" });
       }
@@ -44,12 +45,18 @@ const base = process.env.KQ_URL || "http://127.0.0.1:3347";
     await page.getByRole("button", { name: "Dismiss first-use guide" }).tap();
     await page.getByRole("button", { name: /^CAGR/ }).press("Enter");
     assert.equal(await page.locator('th[aria-sort="descending"]').count(), 1);
-    await page.getByText("Research Strategy ↗").tap();
+    await page.getByRole("button", {name: /^Drawdown/}).tap();
+    await page.getByText("+ New Research").tap();
     await page.waitForSelector("textarea");
     await page.locator(".kq-loading").waitFor({ state: "hidden" });
     await check("workspace");
     await page.setViewportSize({ width: 375, height: 850 });
-    await page.getByText("63-day momentum, top 3, monthly", { exact: true }).tap();
+    assert.equal(await page.locator(".kqs select, .kqs details").count(), 0);
+    for (const name of ["History", "Methodology", "Connect AI"]) {
+      await page.getByRole("button", {name, exact:true}).tap();
+      await page.getByRole("button", {name:"Back to research"}).tap();
+    }
+    await page.getByLabel("Research objective").fill("63-day momentum, top 3, monthly");
     await page.getByRole("button", { name: "Backtest" }).tap();
     await page.locator(".kq-question,.kqs [role=alert]").first().waitFor({ timeout: 30000 });
     if (await page.locator(".kqs [role=alert]").count())

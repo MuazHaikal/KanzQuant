@@ -9,7 +9,7 @@ export default async function Strategies() {
     <>
       <div className="kq-line">
         <PageHeader title="Strategies" updatedAt={rows?.[0]?.finished} />
-        <Link href="/strategies/research">Research Strategy ↗</Link>
+        <Link className="kq-new" href="/strategies/research#new">+ New Research</Link>
       </div>
       {rows ? (
         <Leaderboard rows={rows} />
