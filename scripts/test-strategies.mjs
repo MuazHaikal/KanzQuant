@@ -1,0 +1,132 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { fees, total } from "../src/lib/strategies/cost.ts";
+import { validate, interpret, symbols } from "../src/lib/strategies/spec.ts";
+import { simulate, statistics, csv } from "../src/lib/strategies/engine.ts";
+import { evaluate } from "../src/lib/strategies/evaluation.ts";
+import { checkPaperIntent } from "../src/lib/strategies/broker.ts";
+const plan = interpret("63-day momentum, top 3, monthly");
+test("closed plan grammar and follow-up", () => {
+  assert.deepEqual(interpret("Reduce turnover", plan), { ...plan, interval: 63 });
+  for (const p of [
+    { ...plan, positions: 6 },
+    { ...plan, code: "run()" },
+    { ...plan, mdd: 0 },
+    { ...plan, signal: "__proto__" },
+    { ...plan, lookback: NaN },
+  ])
+    assert.throws(() => validate(p));
+  for (const t of [
+    "Shariah momentum",
+    "momentum with RSI",
+    "momentum with stop loss",
+    "buy gold",
+    "short trend",
+    "trade 2025",
+    "monthly reversal top 8",
+    "trend and momentum",
+    "momentum 30-day 50-day",
+  ])
+    assert.throws(() => interpret(t));
+});
+test("fees distinguish order from trade, direction, caps, fractions and FX", () => {
+  const sell = fees("sell", [{ qty: 10, price: 100 }]);
+  assert.deepEqual(sell, {
+    commission: 0.3,
+    platform: 0.99,
+    duty: 1.12,
+    settlement: 0.03,
+    sec: 0.03,
+    taf: 0.01,
+    cat: 0.01,
+    slippage: 0.5,
+  });
+  const split = fees("buy", [
+    { qty: 5, price: 100 },
+    { qty: 5, price: 100 },
+  ]);
+  assert.equal(split.platform, 0.99);
+  assert.equal(split.commission, 0.3);
+  assert.equal(split.duty, 1.34);
+  assert.equal(split.sec, 0);
+  const small = fees("sell", [{ qty: 0.25, price: 10 }]);
+  assert.equal(small.platform, 0.03);
+  assert.equal(small.commission + small.sec + small.taf + small.settlement, 0);
+  const big = fees("sell", [{ qty: 100000, price: 10 }]);
+  assert.equal(big.taf, 9.79);
+  assert.equal(big.duty, 222.23);
+  assert.throws(() => fees("buy", []));
+});
+// Synthetic unit-test fixtures only, never loaded by the service.
+const bars = [];
+for (let t = Date.UTC(2017, 0, 1); t < Date.UTC(2025, 0, 1); t += 86400000) {
+  const d = new Date(t);
+  if ([0, 6].includes(d.getUTCDay())) continue;
+  const i = bars.length;
+  bars.push({
+    d: d.toISOString().slice(0, 10),
+    spx: 100 + i / 40,
+    quotes: Object.fromEntries(
+      symbols.map((s, j) => {
+        const p = 100 + 15 * Math.sin(i / 23 + j) + i * 0.01;
+        return [s, [p, p + 1, p - 1, p, 1e6]];
+      }),
+    ),
+  });
+}
+const run = simulate(plan, bars);
+test("timing, no future leakage, costs, cash, ledger, CSV and missing bars", () => {
+  const { curve, trades, costs } = run.report;
+  assert.ok(trades.length > 10);
+  assert.equal(csv(trades).split("\r\n").length, trades.length + 1);
+  for (const k of ["net", "gross", "benchmark"]) assert.equal(curve[0][k], 10000);
+  assert.ok(Math.abs(curve.at(-1).gross - curve.at(-1).net - total(costs)) < 1e-7);
+  let cash = 10000;
+  for (const f of run.ledger.fills) {
+    const o = run.ledger.orders[f.orderId - 1];
+    assert.ok(o.signal < f.time.slice(0, 10));
+    cash += f.qty * f.price * (o.side === "buy" ? -1 : 1) - total(f.costs);
+    assert.ok(Math.abs(cash - f.cash) < 1e-6 && f.cash >= 0);
+  }
+  const short = simulate(plan, bars.slice(0, -200));
+  assert.deepEqual(curve.slice(0, -200), short.report.curve);
+  const bad = structuredClone(bars);
+  delete bad[500].quotes.AAPL;
+  assert.throws(() => simulate(plan, bad));
+});
+test("reproducibility, split, paired uncertainty and zero-variance handling", () => {
+  assert.deepEqual(run, simulate(plan, bars));
+  const v = evaluate(plan, bars, run.report);
+  assert.equal(v.train.to, v.test.from);
+  assert.equal(
+    v.test.n,
+    v.years.reduce((s, y) => s + y.n, 0),
+  );
+  assert.deepEqual(evaluate(plan, bars, run.report), v);
+  assert.ok(v.interval[0] <= v.interval[1] && !v.eligible);
+  assert.equal(statistics(run.report.curve.map((p) => ({ ...p, net: 10000 }))).sharpe, null);
+});
+test("paper risk gate fails closed", () => {
+  const order = { id: "test", symbol: "AAPL", qty: 1, side: "buy", estimatedDebit: 100 };
+  const gate = {
+    authorized: true,
+    activated: true,
+    halted: false,
+    marketOpen: true,
+    maxQty: 10,
+    maxPositions: 1,
+    symbols,
+  };
+  const account = { cash: 100, positions: {} };
+  checkPaperIntent(order, gate, account, account);
+  for (const change of [
+    { activated: false },
+    { marketOpen: false },
+    { halted: true },
+    { authorized: false },
+    { maxQty: 0 },
+    { maxPositions: 0 },
+  ])
+    assert.throws(() => checkPaperIntent(order, { ...gate, ...change }, account, account));
+  assert.throws(() => checkPaperIntent(order, gate, account, { ...account, cash: 99 }));
+});

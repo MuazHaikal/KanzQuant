@@ -1,0 +1,94 @@
+const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
+const assert = require("node:assert/strict");
+const base = process.env.KQ_URL || "http://127.0.0.1:3347";
+(async () => {
+  const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROMIUM });
+  const context = await browser.newContext({ viewport: { width: 375, height: 812 }, hasTouch: true });
+  const page = await context.newPage();
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("response", (r) => {
+    if (r.status() >= 400 && r.url().includes("/api/strategies")) console.log("API response", r.status());
+  });
+  await page.addInitScript(() => {
+    localStorage.setItem("kanzquant.guide.v031", "dismissed");
+    localStorage.setItem("kanzquant.theme.v1", "light");
+  });
+  async function check(label) {
+    for (const theme of ["light", "dark"])
+      for (const width of [375, 390, 430, 768, 1366]) {
+        await page.setViewportSize({ width, height: 850 });
+        await page.evaluate((t) => (document.documentElement.dataset.theme = t), theme);
+        const info = await page.evaluate(() => {
+          const nav = document.querySelector(".primary-research-nav");
+          return [
+            nav.childElementCount,
+            nav.scrollWidth - nav.clientWidth,
+            document.documentElement.scrollWidth - innerWidth,
+            document.querySelector(".kqs").scrollWidth - document.querySelector(".kqs").clientWidth,
+            document.querySelector(".workspace-page-update").innerText,
+          ];
+        });
+        assert.deepEqual(info.slice(0, 4), [4, 0, 0, 0], label + width + theme + " " + JSON.stringify(info));
+        if (["report", "results"].includes(label)) assert.ok(!info[4].includes("—"));
+        assert.match(info[4], /^Updated as at: (—|\d\d \w+ \d{4})/);
+        if (process.env.KQ_SCREEN && [375, 1366].includes(width))
+          await page.screenshot({ path: ".cache/" + label + width + theme + ".png" });
+      }
+    console.log("Both themes ·", label);
+  }
+  try {
+    await page.goto(base + "/strategies", { waitUntil: "networkidle", timeout: 90000 });
+    await check("board");
+    await page.getByRole("button", { name: /^CAGR/ }).press("Enter");
+    assert.equal(await page.locator('th[aria-sort="descending"]').count(), 1);
+    await page.getByText("Research Strategy ↗").tap();
+    await page.waitForSelector("textarea");
+    await page.locator(".kq-loading").waitFor({ state: "hidden" });
+    await check("workspace");
+    await page.setViewportSize({ width: 375, height: 850 });
+    await page.getByText("63-day momentum, top 3, monthly", { exact: true }).tap();
+    await page.getByRole("button", { name: "Backtest" }).tap();
+    await page.locator(".kq-question,.kqs [role=alert]").first().waitFor({ timeout: 30000 });
+    if (await page.locator(".kqs [role=alert]").count())
+      throw Error(await page.locator(".kqs [role=alert]").first().innerText());
+    await page.reload();
+    await page.locator(".kq-result a").first().waitFor({ timeout: 65000 });
+    await check("results");
+    await page.locator(".kq-result a").first().click();
+    await page.waitForSelector(".kq-plot");
+    await check("report");
+    await page.setViewportSize({ width: 375, height: 820 });
+    await page.getByText("Log scale").tap();
+    await page.locator(".kq-plot").first().tap();
+    await page.locator('input[type="range"]').press("ArrowLeft");
+    await page.getByText("Next", { exact: true }).tap();
+    const scroller = page.locator(".kq-scroll");
+    assert.ok(
+      await scroller.evaluate((e) => {
+        e.scrollLeft = 90;
+        return e.scrollLeft > 0;
+      }),
+    );
+    const path = base + "/api/strategies/" + page.url().split("/").at(-1);
+    const csv = await context.request.get(path + "?csv");
+    assert.equal(csv.status(), 200);
+    assert.ok((await csv.text()).includes("entryReason"));
+    const stranger = await browser.newContext();
+    assert.equal((await stranger.request.get(path)).status(), 404);
+    assert.equal(
+      (await stranger.request.post(base + "/api/strategies", { data: { action: "issue" } })).status(),
+      401,
+    );
+    assert.deepEqual(errors, []);
+    console.log("Report, trade export and isolation checks passed");
+  } catch (e) {
+    console.error((await page.locator("body").innerText()).slice(0, 700));
+    throw e;
+  } finally {
+    await browser.close();
+  }
+})().catch((e) => {
+  console.error(e);
+  process.exitCode = 1;
+});

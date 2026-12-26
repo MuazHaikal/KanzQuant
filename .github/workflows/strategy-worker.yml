@@ -1,0 +1,20 @@
+name: Recover strategy jobs
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "27 */6 * * *"
+permissions:
+  contents: read
+concurrency: strategy-worker
+jobs:
+  recover:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci --omit=dev --ignore-scripts --no-audit --no-fund
+      - run: node scripts/strategy-worker.mjs
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}

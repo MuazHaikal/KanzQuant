@@ -1,0 +1,337 @@
+.kqs {
+  font-size: 12px;
+  line-height: 1.55;
+  min-width: 0;
+  padding-bottom: 20px;
+  overflow-wrap: anywhere;
+}
+.kqs a,
+.kqs summary,
+.kqs button {
+  color: var(--site-link);
+  cursor: pointer;
+}
+.kqs :is(a, button, summary):hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.kqs p,
+.kqs dt,
+.kqs li,
+.kqs caption {
+  color: var(--muted);
+  margin: 6px 0;
+}
+.kqs h2 {
+  font-size: 14px;
+  font-weight: 600;
+  margin: 14px 0 6px;
+}
+.kqs p[role="alert"] {
+  color: var(--negative);
+}
+.kqs .kq-line,
+.kqs .kq-tools,
+.kq-examples {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px 12px;
+}
+.kqs .kq-line {
+  justify-content: space-between;
+}
+.kqs .kq-tools,
+.kq-examples {
+  margin: 6px 0;
+}
+.kqs :is(button, select, summary) {
+  min-height: 32px;
+  font-size: 12px;
+}
+.kqs summary {
+  line-height: 32px;
+}
+.kqs button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  transition: background-color 0.18s;
+}
+.kqs :is(a, button, select, textarea, summary, input):focus-visible,
+.kq-scroll:focus-visible {
+  outline: 2px solid var(--site-link);
+  outline-offset: -2px;
+}
+.kqs button:disabled {
+  color: var(--muted);
+  cursor: default;
+  text-decoration: none;
+}
+.kqs select,
+.kqs input {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  padding: 4px 6px;
+  color: var(--text);
+  border-radius: 4px;
+  accent-color: var(--site-link);
+  max-width: 100%;
+  min-width: 0;
+}
+.kqs input {
+  width: 100%;
+}
+.kqs select {
+  max-width: min(65%, 430px);
+}
+.kq-chat {
+  margin: 14px auto 0;
+  width: min(100%, 760px);
+  font-size: 13px;
+}
+.kq-chat > p,
+.kq-chat details,
+.kq-examples {
+  font-size: 12px;
+}
+.kq-examples {
+  margin-top: 32px;
+  gap: 2px 12px;
+  color: var(--muted);
+}
+.kq-chat form {
+  background: var(--panel);
+  border: 1px solid var(--line-strong);
+  padding: 10px 12px;
+  border-radius: 9px;
+  transition: border-color 0.2s;
+  margin: 10px 0;
+}
+.kq-chat form:focus-within {
+  border-color: var(--site-link);
+}
+.kq-chat textarea {
+  width: 100%;
+  resize: vertical;
+  font-size: 14px;
+  line-height: 1.5;
+  min-height: 80px;
+  color: var(--text);
+  background: transparent;
+  padding: 4px;
+  display: block;
+  margin-bottom: 8px;
+}
+.kq-chat textarea::placeholder {
+  color: var(--muted);
+}
+.kq-chat .kq-send {
+  background: var(--site-link);
+  color: var(--bg);
+  padding: 5px 12px;
+  border-radius: 5px;
+  font-weight: 600;
+}
+.kqs .kq-chat .kq-send:disabled {
+  background: var(--surface);
+  color: var(--muted);
+  border: 1px solid var(--line-strong);
+}
+.kq-turn {
+  margin: 16px 0;
+}
+.kq-turn .kq-question {
+  margin: 8px 0 10px auto;
+  width: fit-content;
+  max-width: 92%;
+  background: var(--hover);
+  color: var(--text);
+  border-radius: 9px 9px 1px 9px;
+  padding: 8px 12px;
+  white-space: pre-wrap;
+}
+.kq-turn li {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  font-size: 12px;
+  margin: 3px 0;
+}
+.kq-turn li svg {
+  flex: none;
+  color: var(--teal);
+}
+.kq-turn progress {
+  accent-color: var(--teal);
+  height: 6px;
+  width: 68px;
+}
+.kq-pulse {
+  width: 7px;
+  height: 7px;
+  margin-inline: 2px;
+  background: var(--teal);
+  border-radius: 50%;
+}
+.kq-result {
+  padding: 6px 0 6px 12px;
+  border-left: 2px solid var(--teal);
+  margin: 10px 0;
+}
+.kq-result a {
+  font-weight: 600;
+}
+.kq-scroll {
+  overflow-x: auto;
+  max-width: 100%;
+}
+.kqs table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--research-table-size);
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+}
+.kqs :is(th, td) {
+  padding: 5px;
+  text-align: center;
+  border-bottom: 1px solid var(--line);
+  vertical-align: middle;
+  overflow-wrap: normal;
+}
+.kqs :is(th, td):first-child,
+.kqs caption {
+  text-align: left;
+}
+.kqs th,
+.kqs th button {
+  font-size: var(--research-table-heading-size);
+  color: var(--muted);
+  font-weight: 600;
+}
+.kqs th button {
+  white-space: nowrap;
+}
+.kqs th[aria-sort] button {
+  color: var(--text);
+}
+.kqs tbody tr:hover {
+  background: var(--hover);
+}
+.kqs td.kq-empty {
+  color: var(--muted);
+  padding: 14px 0;
+  text-align: center;
+}
+.kq-report {
+  max-width: 1060px;
+  margin: auto;
+}
+.kq-report dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(108px, 1fr));
+  border-block: 1px solid var(--line);
+  padding: 4px 0 8px;
+  margin: 10px 0;
+  text-align: center;
+}
+.kq-report dt {
+  text-transform: capitalize;
+  font-size: 11px;
+}
+.kq-report dd {
+  font-size: 15px;
+  font-weight: 550;
+}
+.kq-plot {
+  position: relative;
+  margin: 14px 3px 10px 62px;
+}
+.kq-plot svg {
+  width: 100%;
+  height: 100%;
+  touch-action: pan-y;
+  cursor: crosshair;
+}
+.kq-plot small {
+  position: absolute;
+  right: calc(100% + 7px);
+  transform: translateY(-50%);
+  color: var(--muted);
+  font-size: 10px;
+  white-space: nowrap;
+}
+.kq-log :is(th, td) {
+  min-width: 56px;
+}
+.kq-log td:nth-child(2),
+.kq-log td:nth-child(3) {
+  min-width: 82px;
+}
+.kq-log td:last-child {
+  min-width: 230px;
+  text-align: left;
+}
+.kq-loading div {
+  height: 28px;
+  background: var(--hover);
+  margin: 6px 0;
+}
+.kq-loading div:first-child {
+  height: 100px;
+}
+@media (max-width: 700px) {
+  .kqs :is(th, td) {
+    padding: 5px 2px;
+  }
+  .kqs :is(button, select, summary) {
+    min-height: 36px;
+  }
+  .kq-chat textarea {
+    font-size: 16px;
+  }
+  .kq-report dl {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .kq-chat select {
+    max-width: 60%;
+  }
+  .kq-examples {
+    display: grid;
+    justify-items: start;
+    margin-top: 16px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .kq-turn li,
+  .kq-result,
+  .kq-question,
+  .kq-chat details[open] > div {
+    animation: kq-in 0.24s ease-out;
+  }
+  .kq-turn li svg {
+    animation: kq-in 0.32s ease-out;
+  }
+  .kq-pulse,
+  .kq-loading div {
+    animation: kq-wait 1s ease infinite alternate;
+  }
+  @keyframes kq-in {
+    from {
+      opacity: 0.2;
+      transform: translateY(4px);
+    }
+  }
+  @keyframes kq-wait {
+    to {
+      opacity: 0.42;
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kqs * {
+    transition: none !important;
+  }
+}

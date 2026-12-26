@@ -159,3 +159,8 @@
   .research-site > .primary-research-nav { gap: 8px; }
   .primary-research-nav > a { white-space: normal; flex: 0 1 auto; }
 }
+.research-site > .primary-research-nav { background: transparent; }
+@media(max-width:480px) {
+  .research-site > .primary-research-nav { gap: 10px; justify-content: space-between; }
+  .primary-research-nav > a { flex: 0 1 auto; white-space: normal; text-align: center; justify-content: center; text-wrap: balance; }
+}

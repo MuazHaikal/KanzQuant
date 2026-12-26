@@ -3,6 +3,7 @@ export const primaryNavigation = [
   { label: "Industry Overview", href: "/industry-overview" },
   { label: "Market Opportunity", href: "/market-opportunity" },
   { label: "Economic Moat", href: "/economic-moat" },
+  { label: "Strategies", href: "/strategies" },
 ] as const;
 
 export const navigationGroups = [
@@ -11,7 +12,7 @@ export const navigationGroups = [
     primaryNavigation[2], primaryNavigation[1],
   ] },
   { label: "Research", links: [
-    primaryNavigation[0], { label: "Forecastability", href: "/research/forecast" },
+    primaryNavigation[0], primaryNavigation[3], { label: "Forecastability", href: "/research/forecast" },
     { label: "Evidence Library", href: "/evidence" }, { label: "Historical Analogues", href: "/similarity" },
     { label: "Macro states", href: "/regimes" }, { label: "Conditional returns", href: "/focus/returns/6m" },
   ] },
