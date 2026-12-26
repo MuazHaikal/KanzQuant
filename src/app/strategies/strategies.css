@@ -350,3 +350,10 @@
   .kq-preview { animation: kq-in .35s ease-out; }
   .kq-turn progress { animation: kq-wait 1s ease-in-out infinite alternate; }
 }
+
+.kqs .kq-connect { margin-bottom: 28px; }
+.kqs .kq-connect h2 { font-size: 18px; margin-top: 0; }
+.kqs .kq-connect-action { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; border-radius: 8px; background: var(--text); color: var(--bg); padding: 7px 14px; font-weight: 600; text-decoration: none; }
+.kqs .kq-connect-steps { padding-inline-start: 20px; margin: 12px 0; list-style: decimal; }
+.kqs .kq-connect-steps li { display: list-item; margin: 5px 0; }
+.kqs .kq-server-url { font-size: 12px; overflow-wrap: anywhere; }

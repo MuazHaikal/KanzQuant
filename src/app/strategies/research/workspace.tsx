@@ -28,6 +28,16 @@ async function api(body?: object) {
   if (!res.ok) throw Error(data.error || "Could not reach research service.");
   return data;
 }
+const serverUrl = "https://kanz-quant.vercel.app/mcp";
+const chatgptSetupUrl = "https://chatgpt.com/plugins";
+function pluginLink() {
+  try {
+    const url = new URL(process.env.NEXT_PUBLIC_KQ_CHATGPT_PLUGIN_URL ?? chatgptSetupUrl);
+    if (url.origin === "https://chatgpt.com" && !url.username && !url.password) return url.href;
+  } catch { /* The public listing has not been configured. */ }
+  return chatgptSetupUrl;
+}
+const chatgptPluginUrl = pluginLink();
 const active = (j: Job) => j.status === "queued" || j.status === "running";
 export function Workspace() {
   const [jobs, setJobs] = useState<Job[] | null>(null),
@@ -43,6 +53,10 @@ export function Workspace() {
     [inbox, setInbox] = useState<Inbox>();
   const [connection, setConnection] = useState("");
   const [notice, setNotice] = useState("");
+  async function copyServer() {
+    try { await navigator.clipboard.writeText(serverUrl); setNotice("Server URL copied. Paste it in ChatGPT."); }
+    catch { setNotice("Copy the server URL shown above."); }
+  }
   const path = usePathname();
   const router = useRouter();
   const view = path.endsWith("/history") ? "History" : path.endsWith("/settings") ? "AI connections" : "Research";
@@ -166,25 +180,41 @@ export function Workspace() {
             </button>;
           })}
         </section> : view === "AI connections" ? <section>
+          <section className="kq-connect">
+            <h2>ChatGPT</h2>
+            {paired ? <p>AI connection active. If connected through ChatGPT, choose KanzQuant in your conversation.</p> :
+              <p>Use your own ChatGPT account to research strategies. No API key needed.</p>}
+            <div className="kq-tools">
+              {paired ? <>
+                <a className="kq-connect-action" href="https://chatgpt.com/" target="_blank" rel="noreferrer">Open ChatGPT ↗</a>
+                <button disabled={busy} onClick={() => run("revoke")}>Disconnect</button>
+                <a href={chatgptPluginUrl} target="_blank" rel="noreferrer" onClick={() => { if (chatgptPluginUrl === chatgptSetupUrl) void copyServer(); }}>Reconnect ChatGPT</a>
+              </> : <a className="kq-connect-action" href={chatgptPluginUrl} target="_blank" rel="noreferrer" onClick={() => {
+                if (chatgptPluginUrl === chatgptSetupUrl) void copyServer();
+              }}>Connect ChatGPT ↗</a>}
+            </div>
+            {chatgptPluginUrl === chatgptSetupUrl && !paired && <>
+              <ol className="kq-connect-steps">
+                <li>In ChatGPT Plugins, select + → Add custom MCP server.</li>
+                <li>Name it KanzQuant and paste the server URL.</li>
+                <li>Choose OAuth (client metadata / CIMD), create the plugin and authorize.</li>
+              </ol>
+              <div className="kq-tools">
+                <code className="kq-server-url">{serverUrl}</code>
+                <button type="button" onClick={() => void copyServer()}>Copy URL</button>
+              </div>
+            </>}
+            {notice && <p role="status">{notice}</p>}
+            <p>Connections expire after 24 hours. Research appears in this browser workspace.</p>
+          </section>
           <h2>Research mode</h2>
           <div className="kq-tools">
             {["Rules", ...(ai ? ["Gemini Nano"] : []), ...(paired ? ["MCP"] : [])].map(mode =>
               <button key={mode} disabled={busy} aria-pressed={provider === mode} onClick={() => {
                 setProvider(mode); setDraft(undefined); setKey(""); router.push("/strategies"); setError("");
-              }}>{mode === provider && <Check size={14}/>}{mode === "Rules" ? "Rules only" : mode}</button>)}
+              }}>{mode === provider && <Check size={14}/>}{mode === "Rules" ? "Rules only" : mode === "MCP" ? "External AI" : mode}</button>)}
           </div>
-          <p>{ai ? "Gemini Nano runs on this device." : "On-device AI is unavailable in this browser."} ChatGPT plan access is unavailable.</p>
-          <h2>Connect ChatGPT</h2>
-          <p>Use KanzQuant from your ChatGPT conversation with a custom MCP plugin. Authorize access on this device; the connection lasts 24 hours.</p>
-          <div className="kq-tools">
-            <a href="https://chatgpt.com/plugins" target="_blank" rel="noreferrer">Open ChatGPT plugins ↗</a>
-            <button type="button" onClick={async () => {
-              try { await navigator.clipboard.writeText("https://kanz-quant.vercel.app/mcp"); setNotice("Server URL copied."); }
-              catch { setNotice("Copy https://kanz-quant.vercel.app/mcp manually."); }
-            }}>Copy server URL</button>
-          </div>
-          <p>Select Add custom MCP server, enter the server URL and choose OAuth with client metadata (CIMD). Then connect and authorize KanzQuant. No API key is needed.</p>
-          {notice && <p role="status">{notice}</p>}
+          <p>{ai ? "Gemini Nano runs on this device." : "On-device AI is unavailable in this browser."} Direct ChatGPT subscription access inside KanzQuant is not enabled.</p>
           <h2>External AI agent · local setup</h2>
             <p>
               A 24-hour token grants access to all private research prompts, results and job controls. Keep it
@@ -195,9 +225,7 @@ export function Workspace() {
               <button disabled={busy} onClick={() => run("issue")}>
                 {paired ? "Replace token" : "Issue token"}
               </button>
-              <button disabled={busy || !paired} onClick={() => run("revoke")}>
-                Revoke
-              </button>
+
             </div>
             {key && (
               <input
@@ -309,8 +337,7 @@ export function Workspace() {
         </div>
         {inbox && inbox.session === session && (
           <div className="kq-result">
-            <p>{inbox.prompt}</p>Waiting for the external agent. Ask it to read research_history and submit
-            the proposal.{" "}
+            <p>{inbox.prompt}</p>Waiting for your AI. Open ChatGPT and ask KanzQuant to process the pending research.{" "}
             <button disabled={busy} onClick={() => run("clear", inbox.id)}>
               Clear objective
             </button>
@@ -371,7 +398,7 @@ export function Workspace() {
           )}
           <div className="kq-line">
             <button type="button" disabled={busy} onClick={() => {router.push("/strategies/settings"); setError("");}}>
-              {provider === "Rules" ? "Connect AI" : provider}
+              {provider === "Rules" ? (paired ? "AI connected" : "Connect AI") : provider === "MCP" ? "External AI" : provider}
             </button>
             <button className="kq-send" disabled={!prompt.trim() || busy || running || thread.length >= 6}>
               {busy

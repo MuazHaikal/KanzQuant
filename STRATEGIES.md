@@ -50,6 +50,8 @@ The browser sends a same-origin JSON request with a custom header. Server querie
 
 ### Hosted ChatGPT MCP pilot
 
+The connection page leads with Connect ChatGPT, opening the Plugins screen and copying the server URL for manual setup. After an approved public directory listing exists, set `NEXT_PUBLIC_KQ_CHATGPT_PLUGIN_URL` to its exact HTTPS ChatGPT listing URL and rebuild. The button then leads directly to the listing instead of the custom server setup instructions. Do not claim a public listing before approval and publication.
+
 Server URL: https://kanz-quant.vercel.app/mcp. In ChatGPT web Plugins, add a custom MCP plugin (OAuth, public client CIMD). This is a private connection pilot, not a published directory listing or direct ChatGPT plan integration in the KanzQuant chat. The authorization uses the official stable ChatGPT client metadata and exact callback, PKCE S256, issuer identification and resource binding. Consent is explicit on the browser workspace. A one-time code expires in five minutes and is consumed atomically; its replacement access token lasts 24 hours. The MCP token is scoped to the MCP endpoint, private history, submission and results; it cannot approve publication, manage credentials or trade. Reconnecting or revoking invalidates the previous local or hosted token. No database migration or inference key is needed. Existing admission limits apply. The user must run the agent in ChatGPT.
 
 After connecting, ask ChatGPT to call research_scope, submit_strategy with a new UUID v4 request and session, and strategy_result once the run finishes. The same workspace must be used in KanzQuant. If the token expires, reconnect. Avoid sharing private research with any agent you do not trust.
