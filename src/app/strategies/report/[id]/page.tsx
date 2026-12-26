@@ -5,6 +5,8 @@ import { PageHeader } from "@/components/page-header";
 import { cookieName, loadReport, ownerOf } from "@/lib/strategies/store";
 import { num, pct } from "@/lib/strategies/spec";
 import { total } from "@/lib/strategies/cost";
+import { MetricsRow, title, cadence, tone } from "../../display";
+import { ArrowLeft } from "lucide-react";
 import { Chart } from "../../[id]/chart";
 import { Trades } from "../../[id]/trades";
 export const metadata = { title: "Strategy report | KanzQuant", robots: { index: false } };
@@ -26,135 +28,40 @@ export default async function Strategy({ params }: { params: Promise<{ id: strin
       benchmark: last.benchmark / first.benchmark - 1,
     };
   });
-  const metrics = {
-    "Net CAGR": pct(m.cagr),
-    "Drawdown": pct(m.mdd),
-    Sharpe: num(m.sharpe),
-    "Closed trades": m.count,
-    "Win rate": pct(m.win),
-    "Profit factor": num(m.factor),
-  };
-  return (
-    <article className="kq-report">
-      <div className="kq-line">
-        <PageHeader title={s.name} updatedAt={row.finished} />
-        <div className="kq-tools"><Link href="/strategies">Research</Link><Link href="/strategies/leaderboard">Leaderboard</Link></div>
-      </div>
-      <strong>
-        {curve[0].date} – {curve.at(-1)!.date} · USD {s.capital.toLocaleString("en-US")} · {s.benchmark}
-      </strong>
-      <p>
-        {row.stage} · Anonymous · {s.membership} Yahoo Chart price history in split-normalised units.
-        Dividends excluded. Historical lot sizes and fees can differ. Survivorship bias prevents official
-        ranking.
-      </p>
-      <p>
-        {s.universe} · Engine {r.engine} · {r.methodology} · {model.id} · Data SHA-256{" "}
-        <code title={row.digest}>{row.digest.slice(0, 12)}</code>
-      </p>
-      <dl>
-        {Object.entries(metrics).map(([k, val]) => (
-          <div key={k}>
-            <dt>{k}</dt>
-            <dd>{val}</dd>
-          </div>
-        ))}
-      </dl>
-      <p>
-        CAGR is compound annual growth. Drawdown is maximum peak-to-trough loss. Sharpe uses daily net returns,
-        zero cash rate and 252 sessions per year. Trade statistics exclude {r.open} open positions marked to
-        market.
-      </p>
-      <Chart curve={curve} />
-      <h2>Annual returns</h2>
-      <table>
-        <thead>
-          <tr>
-            <th>Year</th>
-            <th>Gross</th>
-            <th>Net</th>
-            <th>SPX</th>
-          </tr>
-        </thead>
-        <tbody>
-          {annual.map((a) => (
-            <tr key={a.year}>
-              <td>{a.year}</td>
-              <td>{pct(a.gross)}</td>
-              <td>{pct(a.net)}</td>
-              <td>{pct(a.benchmark)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      <h2>Robustness</h2>
-      <table>
-        <thead>
-          <tr>
-            <th>Window</th>
-            <th>Sessions</th>
-            <th>Net return</th>
-            <th>SPX</th>
-            <th>Sharpe</th>
-          </tr>
-        </thead>
-        <tbody>
-          {[v.train, v.test, ...v.years].map((w, i) => (
-            <tr key={i}>
-              <td>{i === 0 ? "In sample · 2018–21" : i === 1 ? "Validation · 2022–24" : w.to.slice(0, 4)}</td>
-              <td>{w.n}</td>
-              <td>{pct(w.net)}</td>
-              <td>{pct(w.benchmark)}</td>
-              <td>{num(w.sharpe)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      <p>
-        Rules stay fixed across annual forward windows. Validation includes {v.trades} trades opened and
-        closed, {v.blocks} full 21-session blocks. The 95% block bootstrap interval for annualised mean excess
-        return is {v.interval.map(pct).join(" to ")}. Repeated research can contaminate this split. No
-        untouched holdout or significance claim.
-      </p>
-      <p>
-        Validation CAGR {pct(v.test.cagr)} ·{" "}
-        {v.sensitivity.map((a) => a.lookback + " days " + pct(a.cagr)).join(" · ")} · 10 bp slippage{" "}
-        {pct(v.stress.cagr)}.
-      </p>
-      <p>
-        Average daily net return by prior 63-session SPX direction ·{" "}
-        {v.regimes
-          .map((a) => a.label + " (" + a.sessions + ") " + pct(a.sessions ? a.sum / a.sessions : null))
-          .join(" · ")}
-        .
-      </p>
-      <p>
-        {row.trials} candidate runs through this submission, {row.similar} earlier same signal and cadence,{" "}
-        {row.duplicate} exact repeats. Each tests up to two additional lookbacks and a slippage stress.
-      </p>
-      <h2>Strategy rules · v{s.version}</h2>
-      <p>
-        {s.hypothesis} {s.indicator} over {s.lookback} sessions. {s.entry} {s.exit} Review every {s.interval}{" "}
-        sessions, starting on the first close. N = {s.positions} positions. {s.allocation} {s.execution}.{" "}
-        {s.risk} {r.rejected} orders rejected. Sales fund purchases immediately.
-      </p>
-      <h2>Transaction costs · USD {num(total(r.costs))}</h2>
-      <dl>
-        {Object.entries(r.costs).map(([k, n]) => (
-          <div key={k}>
-            <dt>{k}</dt>
-            <dd>{num(n)}</dd>
-          </div>
-        ))}
-      </dl>
-      <p>
-        <a href={model.source}>Moomoo Malaysia US schedule</a> applied retrospectively without promotions. USD
-        funded, no FX trades, MYR {model.myr} per USD for stamp duty. Estimated {model.bps} bp slippage per
-        side charged in cash. Third-party fees rounded up to cents as an estimate. No contingent SST.
-      </p>
-      <Trades trades={r.trades} id={id} />
-      <h2>Automation</h2>
-      <p>Research only. Paper and live order routing are disabled.</p>
-    </article>
-  );
+  const c=r.costs, sum=total(c);
+  const breakdown: [string,number][] = [["Stamp duty",c.duty],["Slippage",c.slippage],["Broker & settlement fees",c.platform+c.commission+c.settlement],["Regulatory fees",c.sec+c.cat+c.taf]];
+  return <article className="kq-report">
+    <nav className="kq-secondary" aria-label="Strategy navigation">
+      <Link href="/strategies"><ArrowLeft size={15}/> Chat</Link><Link className="kq-end" href="/strategies/leaderboard">Leaderboard</Link>
+    </nav>
+    <PageHeader title={title(s)} updatedAt={row.finished}/>
+    <p>{years[0]}–{years.at(-1)} · US 10 (retrospective) · Price returns · {cadence(s.interval)} · Top {s.positions}</p>
+    <MetricsRow m={m} full/>
+    <Chart curve={curve}/>
+    <div className="kq-columns">
+      <section><h2>Annual returns</h2>
+        <table><thead><tr><th>Year</th><th>After fees</th><th>S&amp;P 500</th></tr></thead>
+        <tbody>{annual.map(a=><tr key={a.year}><td>{a.year}</td><td className={tone(a.net)}>{pct(a.net)}</td><td className={tone(a.benchmark)}>{pct(a.benchmark)}</td></tr>)}</tbody></table>
+      </section>
+      <section><h2>Strategy rules</h2>
+        <table className="kq-pairs"><tbody>{[
+          ["Signal",s.signal],["Lookback",s.lookback+" sessions"],["Selection","Top "+s.positions+" positive scores"],["Review","Every "+s.interval+" sessions"],
+          ["New positions","1/"+s.positions+" of equity"],["Execution","Next open · whole shares"],["Exit","Outside selection"],["Initial capital","USD "+s.capital.toLocaleString("en-US")]
+        ].map(([k,val])=><tr key={k}><th>{k}</th><td>{val}</td></tr>)}</tbody></table>
+      </section>
+      <section><div className="kq-line"><h2>Validation · 2022–24</h2><span>{v.eligible ? "Eligible" : "Unranked"}</span></div>
+        <MetricsRow m={v.test}/>
+        <table><thead><tr><th>Scenario</th><th>CAGR</th></tr></thead><tbody>
+          {[...v.sensitivity,{lookback:s.lookback,cagr:v.test.cagr}].sort((a,b)=>a.lookback-b.lookback).map(a=><tr key={a.lookback}><td>{a.lookback}-day {s.signal}</td><td>{pct(a.cagr)}</td></tr>)}
+          <tr><td>Double slippage</td><td>{pct(v.stress.cagr)}</td></tr>
+        </tbody></table>
+      </section>
+      <section><div className="kq-line"><h2>Transaction costs</h2><b>${sum.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2})}</b></div>
+        {breakdown.map(([label,n])=><div className="kq-fee" key={label}><div className="kq-line"><span>{label}</span><span>${num(n)}</span></div>
+        <div><i style={{width:(sum?n/sum*100:0)+"%"}}/></div></div>)}
+        <a href={model.source}>Moomoo MY</a>
+      </section>
+    </div>
+    <Trades trades={r.trades} id={id}/>
+  </article>;
 }

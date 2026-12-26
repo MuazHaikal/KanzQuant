@@ -16,13 +16,14 @@ export function ResearchNavigation() {
 
 export function ResearchFooter() {
   const path = usePathname();
+  const report = path.match(/^\/strategies\/report\/([a-f0-9-]{36})$/i);
   return <footer className="research-footer">
     <nav aria-label="All research and tools">
       {navigationGroups.map(group => <section key={group.label}>
         <h2>{group.label}</h2>
         <ul>{group.links.map(({ label, href }) => <li key={href}>
           <Link href={href} prefetch={false} aria-current={path === href ? "page" : undefined}>{label}</Link>
-        </li>)}</ul>
+        </li>)}{group.label === "KanzQuant" && <li><Link prefetch={false} href={report ? path + "/methodology" : "/strategies/methodology"}>Strategy Methodology</Link></li>}</ul>
       </section>)}
     </nav>
   </footer>;

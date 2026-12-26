@@ -50,7 +50,7 @@ const base = process.env.KQ_URL || "http://127.0.0.1:3347";
     await page.getByRole("button", { name: /^CAGR/ }).press("Enter");
     assert.equal(await page.locator('th[aria-sort="descending"]').count(), 1);
     await page.getByRole("button", {name: /^Drawdown/}).tap();
-    await page.getByText("+ New chat").tap();
+    await page.getByText("New research").tap();
     await page.waitForSelector("textarea");
     await page.locator(".kq-loading").waitFor({ state: "hidden" });
     await check("workspace");
@@ -69,6 +69,7 @@ const base = process.env.KQ_URL || "http://127.0.0.1:3347";
     await page.locator(".kq-result a").first().waitFor({ timeout: 65000 });
     await page.waitForSelector(".kq-preview svg");
     await check("results");
+    assert.ok(await page.locator(".kq-preview polyline").first().evaluate(el => el.getBBox().width > 990 && el.getBoundingClientRect().width > 200));
     await page.getByLabel("Research objective").fill("Reduce turnover");
     await page.getByRole("button", { name: "Backtest" }).tap();
     await page.getByText("Session comparison", { exact: false }).waitFor({ timeout: 65000 });
@@ -82,13 +83,10 @@ const base = process.env.KQ_URL || "http://127.0.0.1:3347";
     await page.locator(".kq-plot").first().tap();
     await page.locator('input[type="range"]').press("ArrowLeft");
     await page.getByText("Next", { exact: true }).tap();
-    const scroller = page.locator(".kq-scroll");
-    assert.ok(
-      await scroller.evaluate((e) => {
-        e.scrollLeft = 90;
-        return e.scrollLeft > 0;
-      }),
-    );
+    await page.locator(".kq-log button").first().tap();
+    await page.getByRole("dialog").waitFor();
+    await page.getByRole("button", { name: "Close", exact:true }).tap();
+    assert.equal(await page.getByRole("dialog").count(), 0);
     const path = base + "/api/strategies/" + page.url().split("/").at(-1);
     const csv = await context.request.get(path + "?csv");
     assert.equal(csv.status(), 200);

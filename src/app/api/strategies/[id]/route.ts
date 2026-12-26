@@ -11,8 +11,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   const { report, metrics, robustness, digest } = row;
   if (req.nextUrl.searchParams.has("preview")) {
     const curve = report.curve;
-    return Response.json(curve.filter((_, i) => i % 5 === 0 || i === curve.length - 1)
-      .map(({ date, net, benchmark }) => ({ date, net, benchmark })), { headers });
+    return Response.json(curve, { headers });
   }
   if (req.nextUrl.searchParams.has("csv"))
     return new Response(csv(report.trades), {

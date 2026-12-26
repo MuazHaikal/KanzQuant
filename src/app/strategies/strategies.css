@@ -2,7 +2,7 @@
   font-size: 12px;
   line-height: 1.55;
   min-width: 0;
-  padding-bottom: 20px;
+  padding-bottom: 64px;
   overflow-wrap: anywhere;
 }
 .kqs a,
@@ -171,9 +171,7 @@
   border-radius: 50%;
 }
 .kq-result {
-  padding: 6px 0 6px 12px;
-  border-left: 2px solid var(--teal);
-  margin: 10px 0;
+  margin: 18px 0;
 }
 .kq-result a {
   font-weight: 600;
@@ -221,7 +219,7 @@
   text-align: center;
 }
 .kq-report {
-  max-width: 1060px;
+  max-width: 1180px;
   margin: auto;
 }
 .kq-report dl {
@@ -257,17 +255,6 @@
   color: var(--muted);
   font-size: 10px;
   white-space: nowrap;
-}
-.kq-log :is(th, td) {
-  min-width: 56px;
-}
-.kq-log td:nth-child(2),
-.kq-log td:nth-child(3) {
-  min-width: 82px;
-}
-.kq-log td:last-child {
-  min-width: 230px;
-  text-align: left;
 }
 .kq-loading div {
   height: 28px;
@@ -343,9 +330,7 @@
 .kq-actions a { display: inline-flex; align-items: center; min-height: 36px; }
 .kq-chat { min-height: calc(100svh - 146px); }
 .kq-start { padding-top: clamp(32px, 21svh, 240px); }
-.kq-preview { margin: 14px 0; max-width: 600px; font-size: 12px; color: var(--muted); }
-.kq-preview strong { color: var(--site-link); }
-.kq-preview svg { display: block; width: 100%; height: clamp(90px, 18vw, 132px); margin: 6px 0; }
+.kq-preview { margin: 14px 0; }
 @media (prefers-reduced-motion: no-preference) {
   .kq-preview { animation: kq-in .35s ease-out; }
   .kq-turn progress { animation: kq-wait 1s ease-in-out infinite alternate; }
@@ -357,3 +342,43 @@
 .kqs .kq-connect-steps { padding-inline-start: 20px; margin: 12px 0; list-style: decimal; }
 .kqs .kq-connect-steps li { display: list-item; margin: 5px 0; }
 .kqs .kq-server-url { font-size: 12px; overflow-wrap: anywhere; }
+
+.kqs .kq-secondary { display:flex; align-items:center; gap:6px; margin:4px auto 12px; max-width:1180px; }
+.kqs .kq-secondary :is(a,button), .kqs .kq-quiet, .kq-chat form button[type=button], .kq-review :is(a,button), .kq-report :is(button,a), .kqs .kq-list button {
+  color:var(--text); display:inline-flex; align-items:center; gap:6px; min-height:36px; font-size:13px;
+}
+.kqs .kq-secondary :is(a,button) { justify-content:center; min-width:40px; height:40px; border-radius:8px; padding:0 8px; }
+.kqs .kq-secondary :is(a,button):hover, .kqs .kq-list button:hover { background:var(--hover); text-decoration:none; }
+.kq-end { margin-left:auto; }
+.kqs .kq-list small { display:block; font-size:12px; margin-top:3px; }
+.kq-chat h1 { font-size:21px; font-weight:600; margin-bottom:16px; }
+.kqs .kq-stats { display:grid; grid-template-columns:repeat(3,1fr); text-align:center; border-block:1px solid var(--line); margin:16px 0; padding:12px 0; row-gap:12px; font-variant-numeric:tabular-nums; }
+.kqs .kq-stats dt { margin:0; font-size:12px; text-transform:none; }
+.kqs .kq-stats dd { font-weight:600; font-size:clamp(17px,2vw,21px); }
+.kqs .kq-gain {color:var(--teal)}
+.kqs .kq-loss {color:var(--negative)}
+.kq-balance {font-size:24px; font-weight:600;}
+.kq-balance span {font-size:15px; margin-left:6px;}
+.kq-legend, .kq-axis {color:var(--muted); font-variant-numeric:tabular-nums;}
+.kq-legend time {margin-left:auto;}
+.kq-axis {display:flex; justify-content:space-between; margin:0 0 16px 62px; font-size:11px;}
+.kq-scrub:not(:focus-visible) {position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;}
+.kqs button[aria-pressed=true] {color:var(--site-link);text-decoration:underline;text-underline-offset:4px;}
+.kq-columns {display:grid;gap:18px 44px;margin:16px 0 32px;}
+.kq-columns section {min-width:0;}
+.kqs .kq-pairs td {text-align:right;}
+.kq-fee {margin:14px 0;}
+.kq-fee > div:last-child {background:var(--line);height:5px;margin-top:5px;border-radius:4px;}
+.kq-fee i {display:block;height:100%;background:var(--teal);border-radius:4px;}
+.kq-report dialog {margin:auto; background:var(--panel);color:var(--text);padding:14px 20px 20px;border:1px solid var(--line);border-radius:14px;width:min(94vw,400px);max-height:88dvh;overflow:auto;}
+.kq-report dialog::backdrop {background:#10182566;}
+.kq-report dialog th {text-transform:capitalize;}
+.kqs .kq-log button {font-weight:600;color:var(--site-link);}
+.kqs .kq-log td {white-space:nowrap;}
+.kq-method {max-width:860px;}
+@media(min-width:761px) {
+  .kq-report > .kq-stats {grid-template-columns:repeat(6,1fr);}
+  .kq-columns {grid-template-columns:repeat(2,minmax(0,1fr));}
+  .kq-report table {font-size:13px;}
+  .kq-report :is(td,th) {padding:8px 5px;}
+}

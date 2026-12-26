@@ -1,10 +1,12 @@
 "use client";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { Report } from "@/lib/strategies/engine";
 import { total } from "@/lib/strategies/cost";
 import { num } from "@/lib/strategies/spec";
 export function Trades({ trades, id }: { trades: Report["trades"]; id: string }) {
   const [page, setPage] = useState(0);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [trade, select] = useState<Report["trades"][number]>();
   const pages = Math.max(1, Math.ceil(trades.length / 10));
   return (
     <>
@@ -18,21 +20,7 @@ export function Trades({ trades, id }: { trades: Report["trades"]; id: string })
         <table className="kq-log">
           <thead>
             <tr>
-              {[
-                "Stock",
-                "Entry",
-                "Exit",
-                "Net P/L",
-                "Buy",
-                "Sell",
-                "Shares",
-                "Sessions",
-                "Gross P/L",
-                "Costs",
-                "Entry rule",
-                "Exit rule",
-                "Cost breakdown",
-              ].map((t) => (
+              {["Stock","Entry","Exit","Costs","Net P/L"].map((t) => (
                 <th key={t}>{t}</th>
               ))}
             </tr>
@@ -40,28 +28,27 @@ export function Trades({ trades, id }: { trades: Report["trades"]; id: string })
           <tbody>
             {trades.slice(page * 10, page * 10 + 10).map((t) => (
               <tr key={t.ticker + t.entry}>
-                <td>{t.ticker}</td>
-                <td>{t.entry}</td>
-                <td>{t.exit}</td>
-                <td>{num(t.net)}</td>
-                <td>{num(t.buy)}</td>
-                <td>{num(t.sell)}</td>
-                <td>{t.qty}</td>
-                <td>{t.sessions}</td>
-                <td>{num(t.gross)}</td>
+                <td><button aria-haspopup="dialog" onClick={()=>{select(t);dialog.current?.showModal()}}>{t.ticker}</button></td>
+                <td>{t.entry.slice(0,10)}</td>
+                <td>{t.exit.slice(0,10)}</td>
                 <td>{num(total(t.costs))}</td>
-                <td>{t.entryReason}</td>
-                <td>{t.exitReason}</td>
-                <td>
-                  {Object.entries(t.costs)
-                    .map(([k, v]) => k + " " + num(v))
-                    .join(" · ")}
-                </td>
+                <td className={t.net>0?"kq-gain":t.net<0?"kq-loss":""}>{num(t.net)}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
+      <dialog ref={dialog} aria-label="Trade details">
+        <div className="kq-line"><h2>{trade?.ticker} · USD</h2><button onClick={()=>dialog.current?.close()}>Close</button></div>
+        {trade && <table className="kq-pairs"><tbody>
+          {[
+            ["Entry",trade.entry],["Exit",trade.exit],["Buy",num(trade.buy)],["Sell",num(trade.sell)],
+            ["Shares",trade.qty],["Sessions",trade.sessions],["Entry rule",trade.entryReason],["Exit rule",trade.exitReason],
+            ["Gross P/L",num(trade.gross)],...Object.entries(trade.costs).map(([k,v])=>[k.length<=3?k.toUpperCase():k,num(v)]),
+            ["Total costs",num(total(trade.costs))],["Net P/L",num(trade.net)]
+          ].map(([key,value])=><tr key={key}><th>{key}</th><td>{value}</td></tr>)}
+        </tbody></table>}
+      </dialog>
       <div className="kq-tools">
         <button disabled={!page} onClick={() => setPage(page - 1)}>
           Previous

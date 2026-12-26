@@ -1,20 +1,19 @@
 "use client";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { usePathname, useRouter } from "next/navigation";
+import { MetricsRow, title, cadence, tone } from "../display";
 import { Preview } from "./preview";
 import Link from "next/link";
-import { Settings, ArrowUp, Check, Plus, Pause, Play, Square } from "lucide-react";
+import { History, ArrowLeft, ArrowUp, Check, SquarePen, Pause, Play, Square } from "lucide-react";
 
 import {
   type Job,
   type Inbox,
   type Plan,
   guard,
-  limits,
   pct,
   num,
   specification,
-  scope,
 } from "@/lib/strategies/spec";
 import { available, propose } from "@/lib/strategies/providers";
 async function api(body?: object) {
@@ -157,18 +156,18 @@ export function Workspace() {
   }
   return (
     <>
-      <div className="kq-line kq-heading">
-        {view !== "Research" && <h1>{view}</h1>}
-        <div className="kq-tools kq-actions">
-          {view === "Research" ? <>
-            {session && <button disabled={busy} onClick={() => choose("")}><Plus size={14}/> New chat</button>}
-            <Link href="/strategies/history">History</Link>
-            <Link href="/strategies/leaderboard">Leaderboard</Link>
-            <Link href="/strategies/settings" aria-label="AI settings" title="AI settings"><Settings size={16}/></Link>
-          </> : <Link href="/strategies" onClick={() => { setKey(""); setError(""); }}>Back to research</Link>}
-        </div>
-      </div>
+      <nav className="kq-secondary" aria-label="Strategy navigation">
+        {view === "Research" ? <>
+          {session && <button aria-label="New chat" title="New chat" disabled={busy} onClick={()=>choose("")}><SquarePen size={18}/></button>}
+          <Link href="/strategies/history" title="History" aria-label="History"><History size={18}/></Link>
+          <Link className="kq-end" href="/strategies/leaderboard">Leaderboard</Link>
+        </> : <>
+          <Link href="/strategies" aria-label="Back to research" onClick={()=>{setKey("");setError("")}}><ArrowLeft size={15}/> Chat</Link>
+          {view === "History" && <button className="kq-end" aria-label="New chat" title="New chat" onClick={()=>choose("")}><SquarePen size={18}/></button>}
+        </>}
+      </nav>
       <div className="kq-chat">
+        {view !== "Research" && <h1>{view === "History" ? view : "Settings"}</h1>}
         {view === "History" ? <section className="kq-list">
           {!jobs && !connection && <p role="status">Loading history…</p>}
           {jobs && !sessions.length && !inbox && <p>No research sessions yet.</p>}
@@ -176,22 +175,23 @@ export function Workspace() {
           {sessions.map((id) => {
             const j = jobs!.find((item) => item.session === id)!;
             return <button key={id} onClick={() => choose(id)}>
-              <span>{j.prompt}</span><small>{j.created.slice(0,10)} · {j.status}</small>
+              <span><b>{title(j.plan)}</b><small>{j.created.slice(0,10)} · Top {j.plan.positions} · {cadence(j.plan.interval)}</small></span>
+              {j.metrics ? <span className={tone(j.metrics.cagr)}>{pct(j.metrics.cagr)} CAGR</span> : j.status}
             </button>;
           })}
         </section> : view === "AI connections" ? <section>
           <section className="kq-connect">
             <h2>ChatGPT</h2>
-            {paired ? <p>AI connection active. If connected through ChatGPT, choose KanzQuant in your conversation.</p> :
+            {paired ? <p>AI connected</p> :
               <p>Use your own ChatGPT account to research strategies. No API key needed.</p>}
             <div className="kq-tools">
               {paired ? <>
-                <a className="kq-connect-action" href="https://chatgpt.com/" target="_blank" rel="noreferrer">Open ChatGPT ↗</a>
+                <a className="kq-connect-action" href="https://chatgpt.com/" target="_blank" rel="noreferrer">Open ChatGPT</a>
                 <button disabled={busy} onClick={() => run("revoke")}>Disconnect</button>
                 <a href={chatgptPluginUrl} target="_blank" rel="noreferrer" onClick={() => { if (chatgptPluginUrl === chatgptSetupUrl) void copyServer(); }}>Reconnect ChatGPT</a>
               </> : <a className="kq-connect-action" href={chatgptPluginUrl} target="_blank" rel="noreferrer" onClick={() => {
                 if (chatgptPluginUrl === chatgptSetupUrl) void copyServer();
-              }}>Connect ChatGPT ↗</a>}
+              }}>Connect ChatGPT</a>}
             </div>
             {chatgptPluginUrl === chatgptSetupUrl && !paired && <>
               <ol className="kq-connect-steps">
@@ -242,7 +242,7 @@ export function Workspace() {
             </p>
 
           <h2>Backtest assumptions</h2>
-          <p>{limits}</p><p>{scope} Price returns exclude dividends. Eight runs daily per browser. Private history uses a 180-day cookie on this device.</p>
+          <table className="kq-pairs"><tbody>{[["Period","2018–24"],["Universe","US 10 · retrospective"],["Initial capital","$10,000"],["Direction","Long only"],["Fees","Moomoo MY"],["Slippage","5 bps per side"],["Returns","Price only"],["Daily limit","8 runs"],["History","180-day browser cookie"]].map(([k,v])=><tr key={k}><th>{k}</th><td>{v}</td></tr>)}</tbody></table>
         </section> : <>
         {connection && <p role="alert">{connection}</p>}
         {jobs === null && !connection && (
@@ -256,7 +256,7 @@ export function Workspace() {
           {thread.map((j) => (
             <article className="kq-turn" key={j.id}>
               <p className="kq-question">{j.prompt}</p>
-              <div className="kq-tools">
+              {j.status !== "completed" && <div className="kq-tools">
                 <b>
                   {j.provider} · {j.status}
                 </b>
@@ -281,7 +281,7 @@ export function Workspace() {
                     Cancel
                   </button>
                 )}
-              </div>
+              </div>}
               {j.status !== "completed" && <ul>
                 {j.events.map((event, i) => (
                   <li key={i}>
@@ -296,35 +296,23 @@ export function Workspace() {
               </ul>}
               {j.status === "completed" && j.metrics && (
                 <div className="kq-result">
-                  <Link href={"/strategies/report/" + j.id}>{specification(j.plan).name} · View full report ↗</Link>
-                  <div className="kq-tools">
-                    Net CAGR {pct(j.metrics.cagr)} · Drawdown {pct(j.metrics.mdd)} · Sharpe {num(j.metrics.sharpe)}{" "}
-                    · {j.metrics.count} trades
-                  </div>
-                  <Preview id={j.id} />
-                  {j.validation && (
-                    <p>
-                      2022–24 validation · CAGR {pct(j.validation.cagr)} · Sharpe {num(j.validation.sharpe)}
-                    </p>
-                  )}
-
-                    <div>
-                      <p>
-                        {specification(j.plan).hypothesis} Hold up to {j.plan.positions} positive scores.
-                        Review every {j.plan.interval} sessions.
-                      </p>
+                  <div className="kq-line"><h2>{title(j.plan)}</h2><Check size={16} className="kq-gain" aria-label="Completed"/></div>
+                  <p>2018–24 · US 10 (retrospective) · {cadence(j.plan.interval)} · Top {j.plan.positions}</p>
+                  <MetricsRow m={j.metrics}/>
+                  <Preview id={j.id}/>
+                  <div className="kq-line kq-review">
+                    <Link href={"/strategies/report/" + j.id}>View report</Link>
                       {j.review === "requested" || j.review === "approved" ? (
                         <button disabled={busy} onClick={() => run("withdraw", j.id)}>
-                          Withdraw {j.review === "approved" ? "publication" : "review request"}
+                          {j.review === "approved" ? "Published" : "Review requested"} · Withdraw
                         </button>
                       ) : (
                         <>
                           <p>
-                            Private. Consent allows anonymous publication of the full report and trades after
-                            review. Prompts stay private.
+                            Review allows anonymous publication of the report and trades. Prompts stay private.
                           </p>
                           <button disabled={busy} onClick={() => run("consent", j.id)}>
-                            Consent and submit for review
+                            Submit for review
                           </button>
                         </>
                       )}
@@ -400,7 +388,7 @@ export function Workspace() {
             <button type="button" disabled={busy} onClick={() => {router.push("/strategies/settings"); setError("");}}>
               {provider === "Rules" ? (paired ? "AI connected" : "Connect AI") : provider === "MCP" ? "External AI" : provider}
             </button>
-            <button className="kq-send" disabled={!prompt.trim() || busy || running || thread.length >= 6}>
+            <button aria-label={provider === "Rules" ? "Backtest" : undefined} className="kq-send" disabled={!prompt.trim() || busy || running || thread.length >= 6}>
               {busy
                 ? "Working…"
                 : draft
