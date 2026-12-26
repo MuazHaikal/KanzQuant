@@ -1,7 +1,9 @@
 "use client";
 import { useState, useEffect, useRef, useCallback } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { Preview } from "./preview";
 import Link from "next/link";
-import { ArrowUp, Check, Plus, Pause, Play, Square } from "lucide-react";
+import { Settings, ArrowUp, Check, Plus, Pause, Play, Square } from "lucide-react";
 
 import {
   type Job,
@@ -40,7 +42,15 @@ export function Workspace() {
   const [paired, setPaired] = useState(false),
     [inbox, setInbox] = useState<Inbox>();
   const [connection, setConnection] = useState("");
-  const [view, setView] = useState("Research");
+  const path = usePathname();
+  const router = useRouter();
+  const view = path.endsWith("/history") ? "History" : path.endsWith("/settings") ? "AI connections" : "Research";
+  useEffect(() => {
+    if (view !== "AI connections") {
+      const timer = setTimeout(() => setKey(""), 0);
+      return () => clearTimeout(timer);
+    }
+  }, [view]);
   const composer = useRef<HTMLTextAreaElement>(null);
   const seq = useRef(0);
   const refresh = useCallback(async () => {
@@ -88,7 +98,7 @@ export function Workspace() {
   const last = thread.at(-1);
   const completed = thread.filter((j) => j.status === "completed" && j.metrics);
   function choose(s: string) {
-    setView("Research");
+    if (view !== "Research") router.push("/strategies");
     setSelected(s);
     setError("");
     setDraft(undefined);
@@ -133,17 +143,19 @@ export function Workspace() {
   return (
     <>
       <div className="kq-line kq-heading">
-        <h1>{view === "Research" ? "Strategy Research" : view}</h1>
-        <div className="kq-tools">
+        {view !== "Research" && <h1>{view}</h1>}
+        <div className="kq-tools kq-actions">
           {view === "Research" ? <>
-            {session && <button disabled={busy} onClick={() => choose("")}><Plus size={14}/> New research</button>}
-            <button disabled={busy} onClick={() => setView("History")}>History</button>
-          </> : <button disabled={busy} onClick={() => { setView("Research"); setKey(""); setError(""); }}>Back to research</button>}
-          <Link href="/strategies">Strategies</Link>
+            {session && <button disabled={busy} onClick={() => choose("")}><Plus size={14}/> New chat</button>}
+            <Link href="/strategies/history">History</Link>
+            <Link href="/strategies/leaderboard">Leaderboard</Link>
+            <Link href="/strategies/settings" aria-label="AI settings" title="AI settings"><Settings size={16}/></Link>
+          </> : <Link href="/strategies" onClick={() => { setKey(""); setError(""); }}>Back to research</Link>}
         </div>
       </div>
       <div className="kq-chat">
         {view === "History" ? <section className="kq-list">
+          {!jobs && !connection && <p role="status">Loading history…</p>}
           {jobs && !sessions.length && !inbox && <p>No research sessions yet.</p>}
           {inbox && <button onClick={() => choose(inbox.session)}>Pending · {inbox.prompt}</button>}
           {sessions.map((id) => {
@@ -152,22 +164,12 @@ export function Workspace() {
               <span>{j.prompt}</span><small>{j.created.slice(0,10)} · {j.status}</small>
             </button>;
           })}
-        </section> : view === "Methodology" ? <section>
-          <h2>Exploratory backtests</h2>
-          <p>{limits}</p>
-            <p>
-              {scope} Price returns exclude dividends. Signals use 5–200 sessions. Hold up to 1–5 stocks,
-              reviewed every 5, 21 or 63 sessions. Eight runs daily per browser. Private history uses a
-              180-day cookie on this device. Clearing it removes access.
-            </p>
-
-          <h2>Example rule</h2><p>63-day momentum, top 3, monthly</p>
         </section> : view === "AI connections" ? <section>
           <h2>Research mode</h2>
           <div className="kq-tools">
             {["Rules", ...(ai ? ["Gemini Nano"] : []), ...(paired ? ["MCP"] : [])].map(mode =>
               <button key={mode} disabled={busy} aria-pressed={provider === mode} onClick={() => {
-                setProvider(mode); setDraft(undefined); setKey(""); setView("Research"); setError("");
+                setProvider(mode); setDraft(undefined); setKey(""); router.push("/strategies"); setError("");
               }}>{mode === provider && <Check size={14}/>}{mode === "Rules" ? "Rules only" : mode}</button>)}
           </div>
           <p>{ai ? "Gemini Nano runs on this device." : "On-device AI is unavailable in this browser."} ChatGPT plan access is unavailable.</p>
@@ -199,6 +201,8 @@ export function Workspace() {
               <code>node scripts/strategy-client.mjs --openai-next</code>.
             </p>
 
+          <h2>Backtest assumptions</h2>
+          <p>{limits}</p><p>{scope} Price returns exclude dividends. Eight runs daily per browser. Private history uses a 180-day cookie on this device.</p>
         </section> : <>
         {connection && <p role="alert">{connection}</p>}
         {jobs === null && !connection && (
@@ -238,7 +242,7 @@ export function Workspace() {
                   </button>
                 )}
               </div>
-              <ul>
+              {j.status !== "completed" && <ul>
                 {j.events.map((event, i) => (
                   <li key={i}>
                     {active(j) && i === j.events.length - 1 ? (
@@ -249,14 +253,15 @@ export function Workspace() {
                     {event}
                   </li>
                 ))}
-              </ul>
+              </ul>}
               {j.status === "completed" && j.metrics && (
                 <div className="kq-result">
-                  <Link href={"/strategies/" + j.id}>{specification(j.plan).name} ↗</Link>
+                  <Link href={"/strategies/report/" + j.id}>{specification(j.plan).name} · View full report ↗</Link>
                   <div className="kq-tools">
                     Net CAGR {pct(j.metrics.cagr)} · Drawdown {pct(j.metrics.mdd)} · Sharpe {num(j.metrics.sharpe)}{" "}
                     · {j.metrics.count} trades
                   </div>
+                  <Preview id={j.id} />
                   {j.validation && (
                     <p>
                       2022–24 validation · CAGR {pct(j.validation.cagr)} · Sharpe {num(j.validation.sharpe)}
@@ -313,7 +318,7 @@ export function Workspace() {
               {completed.map((j) => (
                 <tr key={j.id}>
                   <td>
-                    <Link href={"/strategies/" + j.id}>{specification(j.plan).name}</Link>
+                    <Link href={"/strategies/report/" + j.id}>{specification(j.plan).name}</Link>
                   </td>
                   <td>{pct(j.validation?.cagr ?? null)}</td>
                   <td>{num(j.validation?.sharpe ?? null)}</td>
@@ -322,8 +327,8 @@ export function Workspace() {
             </tbody>
           </table>
         )}
-        <div className={!thread.length && !inbox && jobs ? "kq-start" : undefined}>
-        {!thread.length && !inbox && jobs && <h2>What would you like to backtest?</h2>}
+        <div className={!thread.length && inbox?.session !== session && jobs ? "kq-start" : undefined}>
+        {!thread.length && inbox?.session !== session && jobs && <h2>What strategy would you like to research?</h2>}
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -353,7 +358,7 @@ export function Workspace() {
             </p>
           )}
           <div className="kq-line">
-            <button type="button" disabled={busy} onClick={() => {setView("AI connections"); setError("");}}>
+            <button type="button" disabled={busy} onClick={() => {router.push("/strategies/settings"); setError("");}}>
               {provider === "Rules" ? "Connect AI" : provider}
             </button>
             <button className="kq-send" disabled={!prompt.trim() || busy || running || thread.length >= 6}>
@@ -370,12 +375,8 @@ export function Workspace() {
             </button>
           </div>
         </form>
-        <div className="kq-line kq-note">
-          <span>{provider === "Rules" && "Rules only · "}{limits}</span>
-          <button disabled={busy} onClick={() => setView("Methodology")}>Methodology</button>
-        </div>
         {running && !thread.some(active) && inbox?.session !== session && <p>A job is active. Open History to view it.</p>}
-        {thread.length >= 6 && <p>Session limit reached. Start new research to continue.</p>}
+        {thread.length >= 6 && <p>Session limit reached. Start a new chat to continue.</p>}
         </div>
         </>}
         {view !== "Research" && connection && <p role="alert">{connection}</p>}

@@ -69,7 +69,7 @@ export function Leaderboard({ rows }: { rows: Listing[] }) {
                   .map((r) => (
                     <tr key={r.id}>
                       <td>
-                        <Link href={"/strategies/" + r.id}>{r.name}</Link>
+                        <Link href={"/strategies/report/" + r.id}>{r.name}</Link>
                       </td>
                       <td title={r.start + " to " + r.end}>
                         {r.start.slice(0, 4)}–{r.end.slice(2, 4)}

@@ -39,6 +39,10 @@ const base = process.env.KQ_URL || "http://127.0.0.1:3347";
   }
   try {
     await page.goto(base + "/strategies", { waitUntil: "networkidle", timeout: 90000 });
+    await page.waitForSelector("textarea");
+    assert.equal(await page.locator(".kq-note").count(), 0);
+    await page.getByRole("link", { name: "Leaderboard", exact: true }).tap();
+    await page.waitForSelector(".kq-scroll");
     await check("board");
     assert.equal(await page.locator(".first-guide").count(), 0);
     await page.getByRole("button", { name: "Open research help" }).tap();
@@ -46,15 +50,15 @@ const base = process.env.KQ_URL || "http://127.0.0.1:3347";
     await page.getByRole("button", { name: /^CAGR/ }).press("Enter");
     assert.equal(await page.locator('th[aria-sort="descending"]').count(), 1);
     await page.getByRole("button", {name: /^Drawdown/}).tap();
-    await page.getByText("+ New Research").tap();
+    await page.getByText("+ New chat").tap();
     await page.waitForSelector("textarea");
     await page.locator(".kq-loading").waitFor({ state: "hidden" });
     await check("workspace");
     await page.setViewportSize({ width: 375, height: 850 });
     assert.equal(await page.locator(".kqs select, .kqs details").count(), 0);
-    for (const name of ["History", "Methodology", "Connect AI"]) {
-      await page.getByRole("button", {name, exact:true}).tap();
-      await page.getByRole("button", {name:"Back to research"}).tap();
+    for (const name of ["History", "Connect AI"]) {
+      await page.getByRole(name === "History" ? "link" : "button", {name, exact:true}).tap();
+      await page.getByRole("link", {name:"Back to research"}).tap();
     }
     await page.getByLabel("Research objective").fill("63-day momentum, top 3, monthly");
     await page.getByRole("button", { name: "Backtest" }).tap();
@@ -63,6 +67,7 @@ const base = process.env.KQ_URL || "http://127.0.0.1:3347";
       throw Error(await page.locator(".kqs [role=alert]").first().innerText());
     await page.reload();
     await page.locator(".kq-result a").first().waitFor({ timeout: 65000 });
+    await page.waitForSelector(".kq-preview svg");
     await check("results");
     await page.getByLabel("Research objective").fill("Reduce turnover");
     await page.getByRole("button", { name: "Backtest" }).tap();

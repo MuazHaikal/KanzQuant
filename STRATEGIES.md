@@ -35,7 +35,7 @@ npm start
 
 The first setup command validates the observed SPX calendar and required equities. The second applies migrations/005_strategies.sql and inserts a snapshot in one transaction. The digest is pinned on first import. A different digest requires a new dataset ID and provenance review. Retain older engines and snapshots for replay. The test environment must have identical complete bars for every instrument. Never substitute demo data.
 
-Go to /strategies/research. Try “63-day momentum, top 3, monthly”, followed by “Reduce turnover”. Rules mode parses a limited vocabulary without AI. It models weekly, monthly and quarterly as 5, 21 and 63 sessions. A session permits six submissions. The comparison uses the same validation split for every run. Chart and report data come from the saved result. The public board uses the last approval time, workspace and report use successful completion times. Public pages show a dash before the first release.
+Go to /strategies. Try “63-day momentum, top 3, monthly”, followed by “Reduce turnover”. Rules mode parses a limited vocabulary without AI. It models weekly, monthly and quarterly as 5, 21 and 63 sessions. A session permits six submissions. The comparison uses the same validation split for every run. Chart and report data come from the saved result. The public board uses the last approval time, workspace and report use successful completion times. Public pages show a dash before the first release.
 
 ## Connections and access
 

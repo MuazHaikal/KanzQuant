@@ -1,5 +1,4 @@
-import { Workspace } from "./workspace";
-export const metadata = { title: "Strategy Research | KanzQuant" };
+import { redirect } from "next/navigation";
 export default function Research() {
-  return <Workspace />;
+  redirect("/strategies");
 }

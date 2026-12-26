@@ -9,6 +9,11 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   const headers = { "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff" };
   if (!row) return new Response(null, { status: 404, headers });
   const { report, metrics, robustness, digest } = row;
+  if (req.nextUrl.searchParams.has("preview")) {
+    const curve = report.curve;
+    return Response.json(curve.filter((_, i) => i % 5 === 0 || i === curve.length - 1)
+      .map(({ date, net, benchmark }) => ({ date, net, benchmark })), { headers });
+  }
   if (req.nextUrl.searchParams.has("csv"))
     return new Response(csv(report.trades), {
       headers: {
