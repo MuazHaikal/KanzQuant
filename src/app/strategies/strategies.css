@@ -57,7 +57,10 @@
   align-items: center;
   justify-content: center;
   gap: 4px;
-  transition: background-color 0.18s;
+  transition: transform 0.15s;
+}
+.kqs button:enabled:active {
+  transform: translateY(1px);
 }
 .kqs :is(a, button, select, textarea, summary, input):focus-visible,
 .kq-scroll:focus-visible {
@@ -305,6 +308,21 @@
   }
 }
 @media (prefers-reduced-motion: no-preference) {
+  @supports (interpolate-size: allow-keywords) {
+    .kq-chat details {
+      interpolate-size: allow-keywords;
+    }
+    .kq-chat details::details-content {
+      block-size: 0;
+      overflow: clip;
+      transition:
+        block-size 0.18s,
+        content-visibility 0.18s allow-discrete;
+    }
+    .kq-chat details[open]::details-content {
+      block-size: auto;
+    }
+  }
   .kq-turn li,
   .kq-result,
   .kq-question,

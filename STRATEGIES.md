@@ -11,7 +11,7 @@
 - [x] Implement exploratory validation and isolate the disabled brokerage boundary.
 - [x] Test calculations, isolation, duplicate claims, interruption, MCP and responsive layouts.
 - [x] Document operating procedures and update AGENTS.md and the research UI skill.
-- [ ] Confirm the Git-triggered production build and smoke test the public site.
+- [x] Verified the Git-triggered release 59e1c1b at https://kanz-quant.vercel.app on 26 Dec 2026. The live browser and MCP checks covered private jobs, reload, chart interaction, exports, denied access and token revocation. Repeat the smoke tests on subsequent deployments.
 
 ### External gates
 

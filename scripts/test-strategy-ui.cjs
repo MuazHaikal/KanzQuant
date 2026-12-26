@@ -11,7 +11,6 @@ const base = process.env.KQ_URL || "http://127.0.0.1:3347";
     if (r.status() >= 400 && r.url().includes("/api/strategies")) console.log("API response", r.status());
   });
   await page.addInitScript(() => {
-    localStorage.setItem("kanzquant.guide.v031", "dismissed");
     localStorage.setItem("kanzquant.theme.v1", "light");
   });
   async function check(label) {
@@ -40,6 +39,9 @@ const base = process.env.KQ_URL || "http://127.0.0.1:3347";
   try {
     await page.goto(base + "/strategies", { waitUntil: "networkidle", timeout: 90000 });
     await check("board");
+    assert.equal(await page.locator(".first-guide").count(), 0);
+    await page.getByRole("button", { name: "Open research help" }).tap();
+    await page.getByRole("button", { name: "Dismiss first-use guide" }).tap();
     await page.getByRole("button", { name: /^CAGR/ }).press("Enter");
     assert.equal(await page.locator('th[aria-sort="descending"]').count(), 1);
     await page.getByText("Research Strategy ↗").tap();
@@ -55,6 +57,11 @@ const base = process.env.KQ_URL || "http://127.0.0.1:3347";
     await page.reload();
     await page.locator(".kq-result a").first().waitFor({ timeout: 65000 });
     await check("results");
+    await page.getByLabel("Research objective").fill("Reduce turnover");
+    await page.getByRole("button", { name: "Backtest" }).tap();
+    await page.getByText("Session comparison", { exact: false }).waitFor({ timeout: 65000 });
+    assert.equal(await page.locator(".kq-result a").count(), 2);
+    await check("comparison");
     await page.locator(".kq-result a").first().click();
     await page.waitForSelector(".kq-plot");
     await check("report");
