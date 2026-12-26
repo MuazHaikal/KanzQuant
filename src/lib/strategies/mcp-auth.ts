@@ -1,0 +1,57 @@
+import { createHash, randomBytes } from "node:crypto";
+
+export const issuer = "https://kanz-quant.vercel.app";
+export const resource = issuer + "/mcp";
+export const scope = "research";
+export const client = "https://chatgpt.com/oauth/client.json";
+export const callback = "https://chatgpt.com/connector_platform_oauth_redirect";
+export const challengeHeader = 'Bearer resource_metadata="' + issuer + '/.well-known/oauth-protected-resource/mcp", scope="research"';
+export const noStore = { "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" };
+export const digest = (s: string) => createHash("sha256").update(s).digest("hex");
+export const pkce = (s: string) => createHash("sha256").update(s).digest("base64url");
+
+export function authorization(p: URLSearchParams) {
+  const read = (name: string) => p.getAll(name).length === 1 ? p.get(name)! : "";
+  const state = read("state"), challenge = read("code_challenge");
+  if (read("client_id") !== client || read("redirect_uri") !== callback ||
+      read("response_type") !== "code" || read("code_challenge_method") !== "S256" ||
+      !/^[A-Za-z0-9_-]{43}$/.test(challenge) || !state || state.length > 512 ||
+      read("resource") !== resource || (p.has("scope") && read("scope") !== scope)) return null;
+  return { state, challenge };
+}
+
+export async function verifyClient() {
+  // Only the exact documented ChatGPT client is accepted. Never fetch supplied URLs.
+  try {
+    const r = await fetch(client, { redirect: "error", signal: AbortSignal.timeout(5000), cache: "no-store" });
+    if (!r.ok) return false;
+    const metadata = await r.json();
+    return metadata.client_id === client && Array.isArray(metadata.redirect_uris) &&
+      metadata.redirect_uris.includes(callback) && Array.isArray(metadata.token_endpoint_auth_methods_supported) && metadata.token_endpoint_auth_methods_supported.includes("none");
+  } catch { return false; }
+}
+export function issueCode(challenge: string) {
+  return "kqc_" + challenge + "." + randomBytes(32).toString("base64url");
+}
+export function exchangeCode(p: URLSearchParams) {
+  const read = (name: string) => p.getAll(name).length === 1 ? p.get(name)! : "";
+  const code = read("code"), verifier = read("code_verifier");
+  const match = /^kqc_([A-Za-z0-9_-]{43})\.[A-Za-z0-9_-]{43}$/.exec(code);
+  if (!match || !/^[A-Za-z0-9._~-]{43,128}$/.test(verifier) || pkce(verifier) !== match[1] ||
+      read("grant_type") !== "authorization_code" || read("client_id") !== client ||
+      read("redirect_uri") !== callback || read("resource") !== resource) return null;
+  return code;
+}
+export function resourceMetadata() {
+  return { resource, authorization_servers: [issuer], scopes_supported: [scope], bearer_methods_supported: ["header"] };
+}
+export function serverMetadata() {
+  return {
+    issuer, authorization_endpoint: issuer + "/api/strategies/oauth/authorize",
+    token_endpoint: issuer + "/api/strategies/oauth/token", response_types_supported: ["code"],
+    response_modes_supported: ["query"], grant_types_supported: ["authorization_code"],
+    token_endpoint_auth_methods_supported: ["none"], scopes_supported: [scope],
+    code_challenge_methods_supported: ["S256"], client_id_metadata_document_supported: true,
+    authorization_response_iss_parameter_supported: true
+  };
+}

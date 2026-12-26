@@ -1,0 +1,40 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { authorization, callback, client, exchangeCode, issueCode, issuer, pkce, resource, serverMetadata, resourceMetadata, verifyClient } from "../src/lib/strategies/mcp-auth.ts";
+import { researchTools } from "../src/lib/strategies/mcp-tools.ts";
+const verifier = "a".repeat(43), challenge = pkce(verifier);
+const params = new URLSearchParams({client_id: client, redirect_uri: callback, response_type:"code", code_challenge:challenge, code_challenge_method:"S256", state:"opaque", resource, scope:"research"});
+test("authorization only allows documented client, exact redirect, S256 and resource", () => {
+  assert.deepEqual(authorization(params), {state:"opaque", challenge});
+  for (const [k,v] of [["client_id","https://evil.test"],["redirect_uri",callback+"?bad"],["code_challenge_method","plain"],["resource",issuer],["scope","admin"],["state",""]]) {
+    const p = new URLSearchParams(params); p.set(k,v);
+    assert.equal(authorization(p), null);
+  }
+  const duplicate = new URLSearchParams(params); duplicate.append("state","extra"); assert.equal(authorization(duplicate),null);
+});
+test("code is bound to PKCE, resource, callback and client; bearer format differs", () => {
+  const code=issueCode(challenge);
+  assert.notEqual(code,issueCode(challenge));
+  const p=new URLSearchParams({code, code_verifier:verifier, grant_type:"authorization_code", client_id:client, redirect_uri:callback, resource});
+  assert.equal(exchangeCode(p),code);
+  for(const [k,v] of [["code_verifier","b".repeat(43)],["redirect_uri","https://evil.test"],["resource",issuer],["grant_type","refresh_token"],["code","kqm_"+"a".repeat(64)]]) {
+    const modified=new URLSearchParams(p);modified.set(k,v);assert.equal(exchangeCode(modified),null);
+  }
+});
+test("discovery and tool descriptors restrict access to research", () => {
+  assert.equal(serverMetadata().issuer,resourceMetadata().authorization_servers[0]);
+  assert.equal(resourceMetadata().resource,resource);
+  assert.equal(serverMetadata().authorization_response_iss_parameter_supported,true);
+  assert.deepEqual(researchTools.map(t=>t.name),["research_scope","research_history","submit_strategy","strategy_result"]);
+  for(const t of researchTools) assert.deepEqual(t.securitySchemes,[{type:"oauth2",scopes:["research"]}]);
+  assert.equal(researchTools.find(t=>t.name==="submit_strategy").annotations.readOnlyHint,false);
+});
+test("client document is only fetched from fixed URL, no redirects; no-auth must be supported", async () => {
+  const original=globalThis.fetch;
+  try {
+    globalThis.fetch=async(url,options)=>{assert.equal(url,client);assert.equal(options.redirect,"error");return Response.json({client_id:client,redirect_uris:[callback],token_endpoint_auth_methods_supported:["none","private_key_jwt"]})};
+    assert.equal(await verifyClient(), true);
+    globalThis.fetch=async()=>Response.json({client_id:client,redirect_uris:["https://evil.test"],token_endpoint_auth_methods_supported:["none"]});
+    assert.equal(await verifyClient(),false);
+  } finally {globalThis.fetch=original;}
+});

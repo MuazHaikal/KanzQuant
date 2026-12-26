@@ -42,6 +42,7 @@ export function Workspace() {
   const [paired, setPaired] = useState(false),
     [inbox, setInbox] = useState<Inbox>();
   const [connection, setConnection] = useState("");
+  const [notice, setNotice] = useState("");
   const path = usePathname();
   const router = useRouter();
   const view = path.endsWith("/history") ? "History" : path.endsWith("/settings") ? "AI connections" : "Research";
@@ -173,7 +174,18 @@ export function Workspace() {
               }}>{mode === provider && <Check size={14}/>}{mode === "Rules" ? "Rules only" : mode}</button>)}
           </div>
           <p>{ai ? "Gemini Nano runs on this device." : "On-device AI is unavailable in this browser."} ChatGPT plan access is unavailable.</p>
-          <h2>External AI agent</h2>
+          <h2>Connect ChatGPT</h2>
+          <p>Use KanzQuant from your ChatGPT conversation with a custom MCP plugin. Authorize access on this device; the connection lasts 24 hours.</p>
+          <div className="kq-tools">
+            <a href="https://chatgpt.com/plugins" target="_blank" rel="noreferrer">Open ChatGPT plugins ↗</a>
+            <button type="button" onClick={async () => {
+              try { await navigator.clipboard.writeText("https://kanz-quant.vercel.app/mcp"); setNotice("Server URL copied."); }
+              catch { setNotice("Copy https://kanz-quant.vercel.app/mcp manually."); }
+            }}>Copy server URL</button>
+          </div>
+          <p>Select Add custom MCP server, enter the server URL and choose OAuth with client metadata (CIMD). Then connect and authorize KanzQuant. No API key is needed.</p>
+          {notice && <p role="status">{notice}</p>}
+          <h2>External AI agent · local setup</h2>
             <p>
               A 24-hour token grants access to all private research prompts, results and job controls. Keep it
               in your local MCP client. Your agent’s billing applies. OpenAI API calls are billed separately

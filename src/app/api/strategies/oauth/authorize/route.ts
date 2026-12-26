@@ -1,0 +1,42 @@
+import { NextRequest, NextResponse } from "next/server";
+import { authorization, callback, issuer, issueCode, digest, noStore, verifyClient } from "@/lib/strategies/mcp-auth";
+import { cookieName, db, ownerOf, token, hash } from "@/lib/strategies/store";
+
+const headers = { ...noStore, "Content-Type": "text/html; charset=utf-8",
+  "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; form-action 'self' https://chatgpt.com; frame-ancestors 'none'; base-uri 'none'",
+  "X-Frame-Options": "DENY" };
+const esc = (s: string) => s.replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+function error(message: string, status = 400) { return new Response(message, { status, headers: noStore }); }
+
+export async function GET(req: NextRequest) {
+  const params = req.nextUrl.searchParams;
+  if (!authorization(params) || !(await verifyClient())) return error("Unsupported ChatGPT authorization request.");
+  const inputs = [...params].map(([k, v]) => '<input type="hidden" name="' + esc(k) + '" value="' + esc(v) + '">').join("");
+  return new Response('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Connect ChatGPT | KanzQuant</title><style>body{font:15px system-ui;margin:0;background:#eef1f4;color:#172334}main{max-width:430px;margin:12vh auto;padding:24px}h1{font-size:22px}p{line-height:1.6}button{font:inherit;background:#172334;color:white;border:0;border-radius:8px;padding:12px 18px;cursor:pointer}a{color:#245cc9}</style><main><strong>KanzQuant</strong><h1>Connect ChatGPT</h1><p>Allow ChatGPT to read research prompts and results in this browser workspace and submit backtests. Your research remains private unless you separately consent to publication.</p><p>This connection lasts 24 hours and replaces any existing agent connection. You can revoke it in Strategy Settings. No broker access or orders are enabled.</p><form method="post" action="/api/strategies/oauth/authorize">' + inputs + '<button name="decision" value="allow">Connect ChatGPT</button> <button name="decision" value="deny">Cancel</button></form></main></html>', { headers });
+}
+export async function POST(req: NextRequest) {
+  if (req.headers.get("origin") !== issuer || !req.headers.get("content-type")?.startsWith("application/x-www-form-urlencoded") ||
+      Number(req.headers.get("content-length")) > 8000) return error("Invalid consent request.", 403);
+  const body = await req.text();
+  if (body.length > 8000) return error("Invalid consent request.");
+  const params = new URLSearchParams(body), a = authorization(params);
+  if (!a || !(await verifyClient())) return error("Unsupported ChatGPT authorization request.");
+  const target = new URL(callback);
+  target.searchParams.set("state", a.state);
+  target.searchParams.set("iss", issuer);
+  if (params.get("decision") === "deny") {
+    target.searchParams.set("error", "access_denied");
+    return NextResponse.redirect(target, { status: 303, headers: noStore });
+  }
+  if (params.get("decision") !== "allow") return error("Consent required.");
+  try {
+    const existing = ownerOf(req.cookies.get(cookieName)?.value), secret = token(), owner = existing ?? hash(secret);
+    const code = issueCode(a.challenge);
+    const [saved] = await db()`insert into strategy.owners(id,agent_hash,agent_until) select ${owner},${digest(code)},now()+interval '5 minutes' where exists(select from strategy.owners where id=${owner}) or (select count(*) from strategy.owners where created>now()-interval '24 hours')<200 on conflict(id) do update set agent_hash=excluded.agent_hash,agent_until=excluded.agent_until,inbox=null returning id`;
+    if (!saved) return error("Workspace limit reached.", 429);
+    target.searchParams.set("code", code);
+    const result = NextResponse.redirect(target, { status: 303, headers: noStore });
+    if (!existing) result.cookies.set(cookieName, secret, { httpOnly: true, sameSite: "lax", secure: true, path: "/", maxAge: 86400 * 180 });
+    return result;
+  } catch { return error("Research storage unavailable.", 503); }
+}
