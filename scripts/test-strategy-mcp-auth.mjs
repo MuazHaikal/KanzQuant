@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { authorization, callback, client, exchangeCode, issueCode, issuer, pkce, resource, serverMetadata, resourceMetadata, verifyClient } from "../src/lib/strategies/mcp-auth.ts";
+import { authorization, callback, client, exchangeCode, issueCode, issuer, pkce, resource, serverMetadata, resourceMetadata, verifyClient, makeConsent, checkConsent } from "../src/lib/strategies/mcp-auth.ts";
 import { researchTools } from "../src/lib/strategies/mcp-tools.ts";
 const verifier = "a".repeat(43), challenge = pkce(verifier);
 const params = new URLSearchParams({client_id: client, redirect_uri: callback, response_type:"code", code_challenge:challenge, code_challenge_method:"S256", state:"opaque", resource, scope:"research"});
@@ -37,4 +37,20 @@ test("client document is only fetched from fixed URL, no redirects; no-auth must
     globalThis.fetch=async()=>Response.json({client_id:client,redirect_uris:["https://evil.test"],token_endpoint_auth_methods_supported:["none"]});
     assert.equal(await verifyClient(),false);
   } finally {globalThis.fetch=original;}
+});
+
+test("browser consent binds nonce to the OAuth request; null origin is only allowed for verified same-origin navigation", () => {
+  const a = authorization(params), binding = makeConsent(a), form = new URLSearchParams(params);
+  form.set("consent_nonce",binding.nonce);
+  assert.equal(checkConsent(form,binding.cookie,issuer,"same-origin"),true);
+  assert.equal(checkConsent(form,binding.cookie,"null","same-origin"),true);
+  assert.equal(checkConsent(form,binding.cookie,null,"same-origin"),true);
+  assert.equal(checkConsent(form,binding.cookie,"null",null),false);
+  assert.equal(checkConsent(form,binding.cookie,"https://evil.test","cross-site"),false);
+  assert.equal(checkConsent(form,binding.cookie,issuer,"cross-site"),false);
+  assert.equal(checkConsent(form,undefined,issuer,"same-origin"),false);
+  const altered = new URLSearchParams(form);altered.set("state","changed");
+  assert.equal(checkConsent(altered,binding.cookie,issuer,"same-origin"),false);
+  altered.set("state",a.state);altered.set("consent_nonce","a".repeat(64));
+  assert.equal(checkConsent(altered,binding.cookie,issuer,"same-origin"),false);
 });

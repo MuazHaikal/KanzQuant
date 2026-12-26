@@ -55,3 +55,20 @@ export function serverMetadata() {
     authorization_response_iss_parameter_supported: true
   };
 }
+
+export const consentCookie = "__Host-kq-oauth-consent";
+const consentDigest = (a: { state: string; challenge: string }, nonce: string) =>
+  digest(JSON.stringify([a.state, a.challenge, nonce]));
+export function makeConsent(a: { state: string; challenge: string }) {
+  const nonce = randomBytes(32).toString("hex");
+  return { nonce, cookie: consentDigest(a, nonce) };
+}
+export function checkConsent(p: URLSearchParams, cookie: string | undefined, origin: string | null, fetchSite: string | null) {
+  // Browser navigation can omit or serialize Origin as null under strict privacy policies.
+  // Only a same-origin navigation with the independently bound consent cookie is eligible.
+  if (origin !== issuer && !((origin === null || origin === "null") && fetchSite === "same-origin")) return false;
+  if (fetchSite && fetchSite !== "same-origin") return false;
+  const a = authorization(p), nonce = p.get("consent_nonce") ?? "";
+  return Boolean(a && /^[a-f0-9]{64}$/.test(nonce) && p.getAll("consent_nonce").length === 1 &&
+    cookie && consentDigest(a, nonce) === cookie);
+}
