@@ -1,6 +1,8 @@
 import { createHash, randomBytes } from "node:crypto";
+import { pilotOrigin } from "./customer.ts";
 
-export const issuer = "https://kanz-quant.vercel.app";
+const previewOrigin = pilotOrigin();
+export const issuer = previewOrigin?.protocol === "https:" ? previewOrigin.origin : "https://kanz-quant.vercel.app";
 export const resource = issuer + "/mcp";
 export const scope = "research";
 export const client = "https://chatgpt.com/oauth/client.json";

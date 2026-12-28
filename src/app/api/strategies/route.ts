@@ -1,3 +1,4 @@
+import { browserOwner, customerCookie } from "@/lib/strategies/customer";
 import { after, NextRequest, NextResponse } from "next/server";
 import {
   agentOwner,
@@ -6,12 +7,13 @@ import {
   enqueue,
   hash,
   history,
-  ownerOf,
   token,
   uuid,
 } from "@/lib/strategies/store";
 import { guard, interpret, Invalid, validate } from "@/lib/strategies/spec";
 import { work } from "@/lib/strategies/worker";
+import { sandboxAccessEnabled } from "@/lib/strategies/access-policy";
+import { reusePublished, strategyAccess } from "@/lib/strategies/catalogue";
 export const maxDuration = 60;
 const reply = (data: unknown, status = 200) =>
   NextResponse.json(data, { status, headers: { "Cache-Control": "private, no-store" } });
@@ -19,7 +21,7 @@ const denied = () => reply({ error: "Unauthorized research request." }, 401);
 const offline = () => reply({ error: "Research storage unavailable. Try again later." }, 503);
 async function identity(req: NextRequest) {
   const auth = req.headers.get("authorization");
-  return auth ? await agentOwner(auth) : ownerOf(req.cookies.get(cookieName)?.value);
+  return auth ? await agentOwner(auth) : await browserOwner(req.cookies.get(customerCookie)?.value, req.cookies.get(cookieName)?.value);
 }
 export async function GET(req: NextRequest) {
   try {
@@ -31,7 +33,7 @@ export async function GET(req: NextRequest) {
     ]);
     const pending = jobs.find((j) => j.status === "queued" || j.status === "running");
     if (pending && Date.now() - Date.parse(pending.created) > 61000) after(() => work(pending.id));
-    return reply({ jobs, paired: profile?.paired, inbox: profile?.inbox });
+    return reply({ jobs, paired: profile?.paired, inbox: profile?.inbox, strategyReuse: await strategyAccess(owner) });
   } catch {
     return offline();
   }
@@ -94,6 +96,12 @@ export async function POST(req: NextRequest) {
       await sql`update strategy.owners set inbox=null where id=${owner} and inbox->>'id'=${id}`;
       return respond({ id });
     }
+    if (action === "reuse") {
+      if (!existing) return denied();
+      const reused = await reusePublished(owner, body.source, id, session);
+      after(() => work(id));
+      return respond(reused);
+    }
     if (action === "submit") {
       if (typeof prompt !== "string" || !uuid(session)) throw new Invalid("Invalid prompt or session.");
       guard(prompt);
@@ -104,7 +112,7 @@ export async function POST(req: NextRequest) {
       )
         throw new Invalid("Unsupported provider.");
       const [prior] =
-        await sql`select plan from strategy.jobs where owner=${owner} and session=${session} order by created desc limit 1`;
+        await sql`select plan from strategy.jobs where owner=${owner} and session=${session} ${sql.unsafe(sandboxAccessEnabled() ? "and source_job is null" : "")} order by created desc limit 1`;
       const plan = provider === "Rules" ? interpret(prompt, prior?.plan) : validate(body.plan);
       await enqueue(owner, id, session, prompt, provider, plan);
       after(() => work(id));
@@ -112,7 +120,7 @@ export async function POST(req: NextRequest) {
     }
     if (!agent && (action === "consent" || action === "withdraw")) {
       const [saved] =
-        await sql`update strategy.jobs set review=${action === "consent" ? "requested" : "withdrawn"},consent_at=case when ${action === "consent"} then now() else null end,approved_at=null where owner=${owner} and id=${id} and status='completed' returning id`;
+        await sql`update strategy.jobs set review=${action === "consent" ? "requested" : "withdrawn"},consent_at=case when ${action === "consent"} then now() else null end,approved_at=null where owner=${owner} and id=${id} and status='completed' ${sql.unsafe(sandboxAccessEnabled() ? 'and source_job is null' : '')} returning id`;
       return saved ? respond({ id }) : denied();
     }
     if (!["pause", "cancel", "resume"].includes(action)) throw new Invalid("Unknown action");
@@ -120,6 +128,7 @@ export async function POST(req: NextRequest) {
     const [changed] =
       await sql`update strategy.jobs set status=${next},lease=null,expires=null,events=events||jsonb_build_array(${"Job " + next}::text)
  where owner=${owner} and id=${id} and ((status in ('queued','running') and ${action !== "resume"}) or (status='paused' and ${action !== "pause"}))
+ ${sql.unsafe(sandboxAccessEnabled() && next === "queued" ? "and exists(select from strategy.access_grants a where a.owner=strategy.jobs.owner and a.revoked_at is null and a.expires_at>now()) and (source_job is null or exists(select from strategy.jobs j join strategy.reuse_clearances c on c.job=j.id join strategy.evaluations e on e.job=j.id where j.id=strategy.jobs.source_job and c.revoked_at is null and j.status='completed' and j.review='approved' and j.consent_at is not null and j.cohort is not null and e.rights_confirmed and (j.stage='exploratory' or e.eligible)))" : "")}
  and (${next !== "queued"} or (attempts<3 and not exists(select from strategy.jobs where owner=${owner} and status in ('queued','running')))) and (${next !== "paused"} or attempts<3) returning id`;
     if (!changed) throw new Invalid("Job state changed or retry budget used. Refresh the session.");
     if (next === "queued") after(() => work(id));

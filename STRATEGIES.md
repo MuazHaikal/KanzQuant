@@ -85,3 +85,23 @@ The paper-only adapter contract in broker.ts checks authorization, explicit acti
 ## Verification
 
 Run `node --test scripts/test-strategies.mjs`, targeted ESLint and the Next build. With a local server on 127.0.0.1 port 3347, run `node scripts/test-strategy-api.mjs`, `node --env-file=.env.local scripts/test-strategy-recovery.mjs` and `node scripts/test-strategy-ui.cjs`. Set PLAYWRIGHT_MODULE and CHROMIUM to existing local test dependencies if needed. The recovery test modifies only its own isolated test jobs. Browser checks cover two themes and 375, 390, 430, 768 and 1366 px, update dates, navigation, touch/keyboard, charts, log scrolling and download. Model calls and official publication require separate approval or resources and are excluded.
+
+## Paid strategy-access foundation (sandbox only)
+
+The public board remains a list of reviewed public summaries grouped by comparable cohort, not an official ranking. Non-owners see the summary and a locked access state on report pages; full report, chart and CSV endpoints share the server-side authorization check. Original owners retain their private reports. The hosted MCP adds `strategy_catalogue`, `strategy_access` and `reuse_strategy`. The latter starts a new private simulation from a separately cleared published plan; it never executes a brokerage action. Existing exploratory private research remains unchanged outside the isolated paid-access pilot. Inside the pilot, ordinary new backtests also require an active grant, independently of the reuse tool, so starting a custom run cannot bypass the paywall. Historical private reports remain accessible.
+
+For an isolated preview database only, apply `migrations/006_strategy_access.sql` and set `KQ_STRATEGY_ACCESS_SANDBOX=1` in preview (or local development). The flag cannot enable reuse in production. A trusted operator may insert an expiring sandbox grant for a test workspace and a separate reuse clearance for an appropriately reviewed test strategy. Do not fabricate customer payments or clearance records. Both are checked on every reuse admission and on access to someone else's full report. Withdrawals and expiry deny new access. Do not run these tests against live customer data.
+
+### Google and Stripe sandbox
+
+Use an isolated database with migrations 005, 006 and 007 and configure the preview branch explicitly. Never use the database shared by default production and preview deployments. Set:
+
+- `KQ_STRATEGY_ACCESS_SANDBOX=1` and `KQ_PILOT_ORIGIN` to the exact preview HTTPS origin.
+- `KQ_GOOGLE_CLIENT_ID` and `KQ_GOOGLE_CLIENT_SECRET` for a Google web OAuth client. Register the exact callback path `/api/strategies/account/callback`.
+- `KQ_STRIPE_SECRET_KEY` to a restricted sandbox key, `KQ_STRIPE_PRICE` to the MYR 29 monthly sandbox price ID, and `KQ_STRIPE_WEBHOOK_SECRET` to the signing secret for `/api/strategies/billing/webhook`. Enable Stripe's sandbox customer portal. Store secrets as sensitive server variables.
+
+Subscribe the endpoint to `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.paid`, `invoice.payment_failed`, `charge.refunded`, `charge.dispute.created` and `radar.early_fraud_warning.created`. Refund, dispute and fraud events block access pending operator review in the pilot. Checkout redirects do not grant access. The signed webhook reconciles the bound Stripe customer and qualifying paid subscription. An expired paid period denies access independently of webhook delivery.
+
+Use `/strategies/access` to sign in and test checkout. Google sign-in creates a separate, recoverable research workspace. Existing device-only research is still accessible when signed out. In the signed-in workspace, pair the existing ChatGPT OAuth integration from Strategy Settings. An existing ChatGPT connection to a device-only workspace must be paired again. Verify a checkout, a second-device sign-in, access from web/MCP, repeat and out-of-order webhook deliveries, cancellation, refund, and report/CSV isolation on the configured preview before promoting. The test product stays in sandbox, and the ChatGPT plugin contains no checkout or upgrade actions.
+
+Commercial release still requires configured live billing, commercial data and strategy reuse rights, tax review, and separate approval of the public ChatGPT listing. Moomoo Shariah screening remains external. The Moomoo MCP connection has not been validated in this pilot.
