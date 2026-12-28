@@ -1,6 +1,7 @@
+import { browserOwner, customerCookie } from "@/lib/strategies/customer";
 import { NextRequest, NextResponse } from "next/server";
 import { authorization, callback, issuer, issueCode, digest, noStore, verifyClient, consentCookie, makeConsent, checkConsent } from "@/lib/strategies/mcp-auth";
-import { cookieName, db, ownerOf, token, hash } from "@/lib/strategies/store";
+import { cookieName, db, token, hash } from "@/lib/strategies/store";
 
 const headers = { ...noStore, "Referrer-Policy": "strict-origin", "Content-Type": "text/html; charset=utf-8",
   "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; form-action 'self' https://chatgpt.com; frame-ancestors 'none'; base-uri 'none'",
@@ -40,7 +41,7 @@ export async function POST(req: NextRequest) {
   }
   if (params.get("decision") !== "allow") return error("Consent required.");
   try {
-    const existing = ownerOf(req.cookies.get(cookieName)?.value), secret = token(), owner = existing ?? hash(secret);
+    const existing = await browserOwner(req.cookies.get(customerCookie)?.value, req.cookies.get(cookieName)?.value), secret = token(), owner = existing ?? hash(secret);
     const code = issueCode(a.challenge);
     const [saved] = await db()`insert into strategy.owners(id,agent_hash,agent_until) select ${owner},${digest(code)},now()+interval '5 minutes' where exists(select from strategy.owners where id=${owner}) or (select count(*) from strategy.owners where created>now()-interval '24 hours')<200 on conflict(id) do update set agent_hash=excluded.agent_hash,agent_until=excluded.agent_until,inbox=null returning id`;
     if (!saved) return error("Workspace limit reached.", 429);

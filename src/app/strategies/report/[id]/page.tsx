@@ -1,8 +1,9 @@
+import { browserOwner, customerCookie } from "@/lib/strategies/customer";
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { PageHeader } from "@/components/page-header";
-import { cookieName, loadReport, ownerOf, listings } from "@/lib/strategies/store";
+import { cookieName, loadReport, listings } from "@/lib/strategies/store";
 import { num, pct } from "@/lib/strategies/spec";
 import { total } from "@/lib/strategies/cost";
 import { MetricsRow, title, cadence, tone } from "../../display";
@@ -14,7 +15,7 @@ import { Trades } from "../../[id]/trades";
 export const metadata = { title: "Strategy report | KanzQuant", robots: { index: false } };
 export default async function Strategy({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const owner = ownerOf((await cookies()).get(cookieName)?.value);
+  const owner = await browserOwner((await cookies()).get(customerCookie)?.value, (await cookies()).get(cookieName)?.value);
   const row = await loadReport(id, owner);
   if (!row) {
     const publicRow = (await listings()).find(r => r.id === id);

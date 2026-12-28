@@ -1,3 +1,4 @@
+import { browserOwner, customerCookie } from "@/lib/strategies/customer";
 import { after, NextRequest, NextResponse } from "next/server";
 import {
   agentOwner,
@@ -6,7 +7,6 @@ import {
   enqueue,
   hash,
   history,
-  ownerOf,
   token,
   uuid,
 } from "@/lib/strategies/store";
@@ -20,7 +20,7 @@ const denied = () => reply({ error: "Unauthorized research request." }, 401);
 const offline = () => reply({ error: "Research storage unavailable. Try again later." }, 503);
 async function identity(req: NextRequest) {
   const auth = req.headers.get("authorization");
-  return auth ? await agentOwner(auth) : ownerOf(req.cookies.get(cookieName)?.value);
+  return auth ? await agentOwner(auth) : await browserOwner(req.cookies.get(customerCookie)?.value, req.cookies.get(cookieName)?.value);
 }
 export async function GET(req: NextRequest) {
   try {

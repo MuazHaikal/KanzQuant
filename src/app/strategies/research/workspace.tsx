@@ -27,7 +27,6 @@ async function api(body?: object) {
   if (!res.ok) throw Error(data.error || "Could not reach research service.");
   return data;
 }
-const serverUrl = "https://kanz-quant.vercel.app/mcp";
 const chatgptSetupUrl = "https://chatgpt.com/plugins";
 function pluginLink() {
   try {
@@ -38,7 +37,7 @@ function pluginLink() {
 }
 const chatgptPluginUrl = pluginLink();
 const active = (j: Job) => j.status === "queued" || j.status === "running";
-export function Workspace() {
+export function Workspace({ serverUrl }: { serverUrl: string }) {
   const [jobs, setJobs] = useState<Job[] | null>(null),
     [selected, setSelected] = useState<string>(),
     [prompt, setPrompt] = useState(""),

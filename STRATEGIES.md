@@ -92,12 +92,16 @@ The public board remains a list of reviewed public summaries grouped by comparab
 
 For an isolated preview database only, apply `migrations/006_strategy_access.sql` and set `KQ_STRATEGY_ACCESS_SANDBOX=1` in preview (or local development). The flag cannot enable reuse in production. A trusted operator may insert an expiring sandbox grant for a test workspace and a separate reuse clearance for an appropriately reviewed test strategy. Do not fabricate customer payments or clearance records. Both are checked on every reuse admission and on access to someone else's full report. Withdrawals and expiry deny new access. Do not run these tests against live customer data.
 
-### Commercial release gates
+### Google and Stripe sandbox
 
-- [ ] Replace device-only ownership with recoverable authenticated customer identity and verified workspace ownership mapping. Do not accept money for a cookie-only workspace.
-- [ ] Configure Stripe sandbox subscription Checkout on the independent KanzQuant website (MYR 29/month sandbox catalog created); no checkout or upsell tools in the ChatGPT plugin. Store restricted keys and webhook secrets in protected server environment variables. Never infer payment from a redirect.
-- [ ] Persist Stripe Customer/subscription mappings to accounts; verify signed webhook events and reconcile current Stripe state, expected product/price/currency, environment and paid period. Handle duplicates, out-of-order delivery, asynchronous payments, payment failures, cancellation, renewal, dispute/refund/fraud events and revocation. Verify cross-account isolation, expired access and recovery on a new device before live activation. Confirm tax requirements prior to launch.
-- [ ] Confirm commercial market-data rights, publication/strategy reuse rights, and regulatory scope; no automatic official rankings, no live broker execution. Validate historical point-in-time universes before performance claims. Preserve Moomoo as the Shariah filtering source; its remote MCP watchlist/read access and Shariah filter availability need a separate authorized integration test.
-- [ ] Submit/approve ChatGPT directory listing separately. Existing customers can authenticate to access valid entitlements; no digital-goods checkout flow in ChatGPT.
+Use an isolated database with migrations 005, 006 and 007 and configure the preview branch explicitly. Never use the database shared by default production and preview deployments. Set:
 
-No live billing, provider secrets, production migration or commercial clearance is included in the foundation.
+- `KQ_STRATEGY_ACCESS_SANDBOX=1` and `KQ_PILOT_ORIGIN` to the exact preview HTTPS origin.
+- `KQ_GOOGLE_CLIENT_ID` and `KQ_GOOGLE_CLIENT_SECRET` for a Google web OAuth client. Register the exact callback path `/api/strategies/account/callback`.
+- `KQ_STRIPE_SECRET_KEY` to a restricted sandbox key, `KQ_STRIPE_PRICE` to the MYR 29 monthly sandbox price ID, and `KQ_STRIPE_WEBHOOK_SECRET` to the signing secret for `/api/strategies/billing/webhook`. Enable Stripe's sandbox customer portal. Store secrets as sensitive server variables.
+
+Subscribe the endpoint to `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.paid`, `invoice.payment_failed`, `charge.refunded`, `charge.dispute.created` and `radar.early_fraud_warning.created`. Refund, dispute and fraud events block access pending operator review in the pilot. Checkout redirects do not grant access. The signed webhook reconciles the bound Stripe customer and qualifying paid subscription. An expired paid period denies access independently of webhook delivery.
+
+Use `/strategies/access` to sign in and test checkout. Google sign-in creates a separate, recoverable research workspace. Existing device-only research is still accessible when signed out. In the signed-in workspace, pair the existing ChatGPT OAuth integration from Strategy Settings. An existing ChatGPT connection to a device-only workspace must be paired again. Verify a checkout, a second-device sign-in, access from web/MCP, repeat and out-of-order webhook deliveries, cancellation, refund, and report/CSV isolation on the configured preview before promoting. The test product stays in sandbox, and the ChatGPT plugin contains no checkout or upgrade actions.
+
+Commercial release still requires configured live billing, commercial data and strategy reuse rights, tax review, and separate approval of the public ChatGPT listing. Moomoo Shariah screening remains external. The Moomoo MCP connection has not been validated in this pilot.
