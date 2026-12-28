@@ -4,6 +4,7 @@ import { researchTools, scopeResult } from "@/lib/strategies/mcp-tools";
 import { db, enqueue, history, loadReport, uuid } from "@/lib/strategies/store";
 import { guard, Invalid, validate } from "@/lib/strategies/spec";
 import { work } from "@/lib/strategies/worker";
+import { strategySubscription, publicCatalogue } from "@/lib/strategies/mcp-subscription";
 export const maxDuration = 60;
 const headers = { ...noStore, "X-Content-Type-Options": "nosniff" };
 const reply = (id: unknown, result: unknown) => Response.json({ jsonrpc: "2.0", id, result }, { headers });
@@ -42,6 +43,18 @@ export async function POST(req: Request) {
     const owner = profile.id as string, name = message.params?.name, a = message.params?.arguments ?? {};
     if (typeof a !== "object" || Array.isArray(a)) return fault(id, -32602, "Invalid arguments");
     if (name === "research_scope") return output(id, scopeResult);
+    if (name === "strategy_catalogue") return output(id, await publicCatalogue());
+    if (name === "strategy_access") return output(id, await strategySubscription(owner));
+    if (name === "reuse_strategy") {
+      const access = await strategySubscription(owner);
+      return output(id, {
+        allowed: false,
+        status: access.testSubscriptionActive ? "commercial_clearance_pending" : "subscription_required",
+        message: access.testSubscriptionActive
+          ? "Test subscription verified. This strategy has not been commercially cleared for execution."
+          : "A verified customer subscription is required. No live purchases are enabled.",
+      }, true);
+    }
     if (name === "research_history") {
       const jobs = await history(owner);
       return output(id, { inbox: profile.inbox, jobs: jobs.slice(0, 15) });

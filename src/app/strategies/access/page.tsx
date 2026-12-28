@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { neon } from "@neondatabase/serverless";
@@ -24,8 +25,9 @@ export default async function KanzQuantAccess({ searchParams }: { searchParams: 
     {status === "billing-unavailable" && <p role="alert">Test billing is unavailable. Please try again later.</p>}
     {owner ? <>
       <p role="status">You're signed in. Your KanzQuant customer account is ready.</p>
-      {testAccess && <p role="status">Stripe test subscription verified. Research strategies are not unlocked by test payments.</p>}
+      {testAccess && <p role="status">Stripe test subscription verified. Your ChatGPT connection can now verify this account, but paid strategy reuse remains unavailable.</p>}
       {status === "processing" && !testAccess && <p role="status">Test payment recorded. Awaiting signed Stripe webhook confirmation; refresh to check.</p>}
+      {testAccess && <p><Link href="/strategies/settings">Connect KanzQuant to ChatGPT</Link></p>}
       {billing ? <div className="kq-tools">
         {!testAccess && status !== "processing" && <form method="post" action="/api/strategies/billing/checkout"><button>Start test subscription · RM9.90</button></form>}
         <form method="post" action="/api/strategies/billing/portal"><button>Manage test subscription</button></form>
