@@ -22,7 +22,7 @@ export function paidUntil(subscription: Stripe.Subscription, price: string) {
   const invoice = subscription.latest_invoice;
   if (subscription.livemode || subscription.status !== "active" ||
       subscription.items.has_more || subscription.items.data.length !== 1 ||
-      item.price.id !== price || item.price.currency !== "myr" || item.price.unit_amount !== 2900 ||
+      item.price.id !== price || item.price.currency !== "myr" || item.price.unit_amount !== 990 ||
       item.price.recurring?.interval !== "month" || item.price.recurring.interval_count !== 1 ||
       item.quantity !== 1 || !invoice || typeof invoice === "string" ||
       invoice.status !== "paid" || invoice.amount_paid <= 0) return 0;
