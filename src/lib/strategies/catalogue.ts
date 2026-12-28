@@ -59,5 +59,5 @@ export async function reusePublished(owner: string, source: string, id: string, 
     sql`select id from strategy.jobs where owner=${owner} and id=${id} and session=${session} and source_job=${source}`,
   ]);
   if (!results.at(-1)?.length) throw new Invalid("Strategy unavailable or research budget reached.");
-  return { id, session, plan };
+  return { id, session };
 }

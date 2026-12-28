@@ -125,7 +125,7 @@ export function Workspace({ serverUrl }: { serverUrl: string }) {
       if (action === "submit") {
         guard(prompt);
         if (provider === "Gemini Nano" && !draft) {
-          setDraft(await propose(prompt, last?.plan));
+          setDraft(await propose(prompt, last?.plan ?? undefined));
           return;
         }
         const data = await api({
@@ -174,7 +174,7 @@ export function Workspace({ serverUrl }: { serverUrl: string }) {
           {sessions.map((id) => {
             const j = jobs!.find((item) => item.session === id)!;
             return <button key={id} onClick={() => choose(id)}>
-              <span><b>{title(j.plan)}</b><small>{j.created.slice(0,10)} · Top {j.plan.positions} · {cadence(j.plan.interval)}</small></span>
+              <span><b>{j.plan ? title(j.plan) : "Protected strategy"}</b><small>{j.created.slice(0,10)}{j.plan && <> · Top {j.plan.positions} · {cadence(j.plan.interval)}</>}</small></span>
               {j.metrics ? <span className={tone(j.metrics.cagr)}>{pct(j.metrics.cagr)} CAGR</span> : j.status}
             </button>;
           })}
@@ -295,13 +295,13 @@ export function Workspace({ serverUrl }: { serverUrl: string }) {
               </ul>}
               {j.status === "completed" && j.metrics && (
                 <div className="kq-result">
-                  <div className="kq-line"><h2>{title(j.plan)}</h2><Check size={16} className="kq-gain" aria-label="Completed"/></div>
-                  <p>2018–24 · US 10 (retrospective) · {cadence(j.plan.interval)} · Top {j.plan.positions}</p>
+                  <div className="kq-line"><h2>{j.plan ? title(j.plan) : "Protected strategy"}</h2><Check size={16} className="kq-gain" aria-label="Completed"/></div>
+                  <p>2018–24 · US 10 (retrospective){j.plan && <> · {cadence(j.plan.interval)} · Top {j.plan.positions}</>}</p>
                   <MetricsRow m={j.metrics}/>
-                  <Preview id={j.id}/>
+                  {j.plan && <Preview id={j.id}/>}
                   <div className="kq-line kq-review">
                     <Link href={"/strategies/report/" + j.id}>View report</Link>
-                      {j.review === "requested" || j.review === "approved" ? (
+                      {j.plan && (j.review === "requested" || j.review === "approved" ? (
                         <button disabled={busy} onClick={() => run("withdraw", j.id)}>
                           {j.review === "approved" ? "Published" : "Review requested"} · Withdraw
                         </button>
@@ -314,7 +314,7 @@ export function Workspace({ serverUrl }: { serverUrl: string }) {
                             Submit for review
                           </button>
                         </>
-                      )}
+                      ))}
                     </div>
 
                 </div>
@@ -344,7 +344,7 @@ export function Workspace({ serverUrl }: { serverUrl: string }) {
               {completed.map((j) => (
                 <tr key={j.id}>
                   <td>
-                    <Link href={"/strategies/report/" + j.id}>{specification(j.plan).name}</Link>
+                    <Link href={"/strategies/report/" + j.id}>{j.plan ? specification(j.plan).name : "Protected strategy"}</Link>
                   </td>
                   <td>{pct(j.validation?.cagr ?? null)}</td>
                   <td>{num(j.validation?.sharpe ?? null)}</td>

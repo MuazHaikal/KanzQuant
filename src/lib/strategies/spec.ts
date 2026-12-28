@@ -150,7 +150,7 @@ export type Job = {
   finished: string | null;
   events: string[];
   step: number;
-  plan: Plan;
+  plan: Plan | null;
   metrics: Metrics | null;
   review: string | null;
 };

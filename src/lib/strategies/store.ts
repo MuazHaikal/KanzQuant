@@ -17,8 +17,13 @@ export async function agentOwner(auth: string) {
   const [row] = await db()`select id from strategy.owners where agent_hash=${digest} and agent_until>now()`;
   return row?.id as string | undefined;
 }
-export async function history(owner: string) {
-  return (await db()`select id,session,prompt,provider,status,created,finished,step,events,plan,metrics,review,robustness->'test' as validation from strategy.jobs where owner=${owner} order by created desc limit 100`) as Job[];
+export async function history(owner: string, id?: string) {
+  const sql = db();
+  // Never serialize copied plans or worker diagnostic events into customer history.
+  const projection = sandboxAccessEnabled()
+    ? "case when source_job is null then events else jsonb_build_array('Protected strategy · '||status) end as events,case when source_job is null then plan end as plan"
+    : "events,plan";
+  return (await sql.query(`select id,session,prompt,provider,status,created,finished,step,${projection},metrics,review,robustness->'test' as validation from strategy.jobs where owner=$1 and ($2::uuid is null or id=$2::uuid) order by created desc limit 100`, [owner, id ?? null])) as Job[];
 }
 export async function enqueue(
   owner: string,
@@ -68,17 +73,22 @@ export type Saved = {
 export async function loadReport(id: string, owner: string | null) {
   if (!uuid(id)) return null;
   const sql = db();
-  // A public listing exposes only its summary. The full report (including CSV
-  // and chart data) remains owner-scoped unless sandbox reuse is cleared.
-  const access = sandboxAccessEnabled() && owner !== null
-    ? "(j.owner=$2 or (j.review='approved' and j.consent_at is not null and j.cohort is not null and exists(select from strategy.evaluations e where e.job=j.id and e.rights_confirmed and (j.stage='exploratory' or e.eligible)) and exists(select from strategy.reuse_clearances c where c.job=j.id and c.revoked_at is null) and exists(select from strategy.access_grants a where a.owner=$2 and a.revoked_at is null and a.expires_at>now())))"
-    : "j.owner=$2";
+  // A subscription grants server-side execution, not the original recipe.
+  // Only the author of an original research job may retrieve full details.
+  const access = "j.owner=$2" + (sandboxAccessEnabled() ? " and j.source_job is null" : "");
   const [row] = await sql.query(`select j.id,j.finished::text,j.provider,j.review,j.metrics,j.report,j.robustness,j.stage,d.digest,d.updated,
  (select count(*)::int from strategy.jobs k where k.owner=j.owner and k.created<=j.created and k.step>=1) trials,
  (select count(*)::int from strategy.jobs k where k.owner=j.owner and k.created<j.created and k.family=j.family and k.step>=1) similar,
  (select count(*)::int from strategy.jobs k where k.owner=j.owner and k.created<j.created and k.plan=j.plan and k.step>=1) duplicate
  from strategy.jobs j join strategy.datasets d on d.id=j.dataset where j.id=$1 and j.status='completed' and ${access}`, [id, owner]);
   return row as Saved | undefined;
+}
+// Protected runs expose summary statistics only, not prices, trades, curve or rules.
+export async function loadReuseSummary(id: string, owner: string | null) {
+  if (!owner || !uuid(id) || !sandboxAccessEnabled()) return null;
+  const [row] = await db()`select id,finished::text,metrics,robustness->'test' as validation
+    from strategy.jobs where id=${id} and owner=${owner} and source_job is not null and status='completed'`;
+  return row ? { id: row.id as string, finished: row.finished as string, metrics: row.metrics as Job["metrics"], validation: row.validation as Job["validation"] } : null;
 }
 export type Listing = {
   id: string;
@@ -93,7 +103,11 @@ export type Listing = {
 };
 export async function listings() {
   if (!process.env.DATABASE_URL) return [];
-  return await db()`select j.id,spec->>'name' as name,report->'curve'->0->>'date' as start,report->'curve'->-1->>'date' as end_date,
+  const sql = db();
+  const name = sandboxAccessEnabled()
+    ? "case when exists(select from strategy.reuse_clearances c where c.job=j.id) then 'Strategy '||left(j.id::text,8) else spec->>'name' end"
+    : "spec->>'name'";
+  return await sql`select j.id,${sql.unsafe(name)} as name,report->'curve'->0->>'date' as start,report->'curve'->-1->>'date' as end_date,
  'US 10' as universe,approved_at::text as finished,metrics,cohort,stage from strategy.jobs j join strategy.evaluations e on e.job=j.id
  where j.status='completed' and j.review='approved' and j.consent_at is not null and e.rights_confirmed and j.cohort is not null and (stage='exploratory' or e.eligible) order by approved_at desc limit 200`.then(
     (rows) => rows.map((r) => ({ ...r, end: r.end_date })) as Listing[],

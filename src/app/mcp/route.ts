@@ -1,7 +1,7 @@
 import { after } from "next/server";
 import { challengeHeader, digest, issuer, noStore } from "@/lib/strategies/mcp-auth";
 import { researchTools, scopeResult } from "@/lib/strategies/mcp-tools";
-import { db, enqueue, history, loadReport, uuid } from "@/lib/strategies/store";
+import { db, enqueue, history, loadReport, loadReuseSummary, uuid } from "@/lib/strategies/store";
 import { guard, Invalid, validate } from "@/lib/strategies/spec";
 import { work } from "@/lib/strategies/worker";
 import { catalogue, reusePublished, strategyAccess } from "@/lib/strategies/catalogue";
@@ -64,14 +64,18 @@ export async function POST(req: Request) {
     }
     if (name === "strategy_result") {
       if (!uuid(a.id)) throw new Invalid("Invalid job ID.");
-      const [job] = await db()`select status,events,metrics,robustness->'test' as validation from strategy.jobs where owner=${owner} and id=${a.id}`;
+      const [job] = await history(owner, a.id);
       if (!job) return output(id, { error: "Job not found." }, true);
       if (job.status !== "completed") {
         if (job.status === "queued" || job.status === "running") after(() => work(a.id));
-        return output(id, job);
+        return output(id, { status: job.status, events: job.events, metrics: job.metrics, validation: job.validation });
       }
       const row = await loadReport(a.id, owner);
-      if (!row) return output(id, { error: "Report unavailable." }, true);
+      if (!row) {
+        const summary = await loadReuseSummary(a.id, owner);
+        if (!summary) return output(id, { error: "Report unavailable." }, true);
+        return output(id, { status: job.status, metrics: summary.metrics, validation: summary.validation, report: issuer + "/strategies/report/" + a.id, scope: scopeResult.limits });
+      }
       return output(id, { status: job.status, metrics: row.metrics, robustness: row.robustness, costs: row.report.costs,
         spec: row.report.spec, report: issuer + "/strategies/report/" + a.id, scope: scopeResult.limits });
     }
