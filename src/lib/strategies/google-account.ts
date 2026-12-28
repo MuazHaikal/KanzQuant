@@ -58,7 +58,7 @@ export async function verifyGoogleIdToken(jwt: string, config: Config, expectedN
     const keys = await response.json() as { keys?: Array<Record<string, unknown>> };
     const key = keys.keys?.find(k => k.kid === header.kid && k.kty === "RSA" && k.use === "sig");
     if (!key) return null;
-    const publicKey = createPublicKey({ key: key as JsonWebKey, format: "jwk" });
+    const publicKey = createPublicKey({ key: key as unknown as import("node:crypto").JsonWebKey, format: "jwk" });
     const signed = pieces[0] + "." + pieces[1];
     if (!verify("RSA-SHA256", Buffer.from(signed), publicKey, Buffer.from(pieces[2], "base64url"))) return null;
     const claims = JSON.parse(Buffer.from(pieces[1], "base64url").toString()) as GoogleClaims;
