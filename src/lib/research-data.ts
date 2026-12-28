@@ -54,6 +54,28 @@ export async function getResearchSnapshot(): Promise<ResearchSnapshot> {
   return assertDatabaseSnapshot(rows[0].payload);
 }
 
+// Global navigation only needs search labels, not historical vectors, prices or
+// research results. Project the metadata in Postgres before transferring it.
+export async function getResearchSearchIndex(): Promise<{ features: FeatureDefinition[]; dates: string[] }> {
+  if (!isDatabaseMode()) {
+    const snapshot = await getDemoSnapshot();
+    return { features: snapshot.features, dates: (snapshot.state_vectors ?? []).filter(v => v.date < snapshot.as_of).map(v => v.date) };
+  }
+  const sql = getSql();
+  const [row] = await sql`SELECT rr.payload->'features' AS features,
+    COALESCE((SELECT jsonb_agg(v.value->>'date' ORDER BY v.ordinality)
+      FROM jsonb_array_elements(COALESCE(rr.payload->'state_vectors','[]'::jsonb)) WITH ORDINALITY v(value,ordinality)
+      WHERE v.value->>'date' < rr.payload->>'as_of'), '[]'::jsonb) AS dates
+    FROM research_results rr JOIN research_runs r ON r.id=rr.run_id
+    WHERE r.status='complete' AND r.module='macro.research'
+      AND rr.result_type='snapshot' AND rr.result_key='latest'
+      AND rr.payload->'methodology'->>'data_mode'='database'
+    ORDER BY r.completed_at DESC LIMIT 1`;
+  // An isolated strategy pilot can have no macro dataset. Do not fabricate
+  // historical search entries; research pages still require their own data.
+  return { features: row?.features ?? [], dates: row?.dates ?? [] };
+}
+
 export async function getResearchRuns(): Promise<ResearchRun[]> {
   if (!isDatabaseMode()) return [];
   const sql = getSql();
