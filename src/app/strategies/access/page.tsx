@@ -14,7 +14,7 @@ export default async function Access({ searchParams }: { searchParams: Promise<{
   const { status } = await searchParams;
   return <section>
     <PageHeader title="KanzQuant Pro"/>
-    <p>RM29 per month · Stripe sandbox</p>
+    <p>RM9.90 per month · Stripe sandbox</p>
     {status === "signin-failed" && <p role="alert">Sign-in failed. Try again.</p>}
     {status === "billing-unavailable" && <p role="alert">Billing is unavailable. If you already subscribed, try Manage subscription.</p>}
     {owner ? <>
