@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { AppShell } from "@/components/app-shell";
 import { navigationGroups } from "@/lib/site-navigation";
-import { getResearchSnapshot } from "@/lib/research-data";
+import { getResearchSearchIndex } from "@/lib/research-data";
 import { getSeriesCatalogue } from "@/lib/database";
 import { factors } from "@/lib/focus-math";
 import equityUniverse from "../../data/equity_universe.json";
@@ -44,7 +44,7 @@ export const dynamic = "force-dynamic";
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   const dataMode = process.env.KANZQUANT_DATA_MODE === "database" ? "database" : "demo";
-  const [snapshot, catalogue] = await Promise.all([getResearchSnapshot(), getSeriesCatalogue()]);
+  const [searchIndex, catalogue] = await Promise.all([getResearchSearchIndex(), getSeriesCatalogue()]);
   return (
     <html
       lang="en"
@@ -56,8 +56,8 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         ...equityUniverse.instruments.map(s=>({label:s.symbol+" · "+s.name,href:"/equities/"+s.symbol,kind:"Equity",keywords:s.symbol+" "+s.name})),
         ...[["SPX","S&P 500","Index"],["GLD","Gold","ETF"],["IEF","U.S. Treasuries","ETF"],["NDX","Nasdaq-100","Index"],["USO","United States Oil Fund","Fund"],["UUP","U.S. Dollar Bullish Fund","Fund"]].map(([id,name,kind])=>({label:id+" · "+name,href:"/chart?series="+id,kind})),
         ...factors.map(f=>({label:f[0].toUpperCase()+f.slice(1),href:"/focus/factor/"+f,kind:"Factor"})),
-        ...catalogue.map(s=>({label:s.name+" · "+s.externalId,href:"/chart?series="+encodeURIComponent(s.externalId),kind:"Macro",keywords:s.category+" "+snapshot.features.filter(f=>f.source===s.externalId).map(f=>f.group+" "+f.description).join(" ")})),
-        ...(snapshot.state_vectors??[]).filter(v=>v.date<snapshot.as_of).map(v=>({label:v.date,href:"/focus/analogue/"+v.date,kind:"Historical date"})),
+        ...catalogue.map(s=>({label:s.name+" · "+s.externalId,href:"/chart?series="+encodeURIComponent(s.externalId),kind:"Macro",keywords:s.category+" "+searchIndex.features.filter(f=>f.source===s.externalId).map(f=>f.group+" "+f.description).join(" ")})),
+        ...searchIndex.dates.map(date=>({label:date,href:"/focus/analogue/"+date,kind:"Historical date"})),
         ...[["Overview","/"],["Equities","/equities"],["Equity Screener","/equities/screener"],["Industry Overview","/industry-overview"],["Market Opportunity","/market-opportunity"],["Evidence Library","/evidence"],["Chart Explorer","/chart"],["Indicators","/macro"],["Historical Analogues","/similarity"],["Market Environment","/regimes"],["Forecastability","/research/forecast"],["Data Catalogue","/data"],["Market History","/focus/market"],["Economic Moat","/economic-moat"],["Strategies","/strategies"],["AI Strategy Research","/strategies/research"],["Help","/guide"]].map(([label,href])=>({label,href,kind:"Module"})),
         ...navigationGroups.flatMap(group=>group.links).filter(item=>["/experiments","/focus/regime","/focus/returns/6m","/market-opportunity/methodology"].includes(item.href)).map(item=>({...item,kind:"Module"}))
       ]}>{children}</AppShell></body>
