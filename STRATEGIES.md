@@ -85,3 +85,19 @@ The paper-only adapter contract in broker.ts checks authorization, explicit acti
 ## Verification
 
 Run `node --test scripts/test-strategies.mjs`, targeted ESLint and the Next build. With a local server on 127.0.0.1 port 3347, run `node scripts/test-strategy-api.mjs`, `node --env-file=.env.local scripts/test-strategy-recovery.mjs` and `node scripts/test-strategy-ui.cjs`. Set PLAYWRIGHT_MODULE and CHROMIUM to existing local test dependencies if needed. The recovery test modifies only its own isolated test jobs. Browser checks cover two themes and 375, 390, 430, 768 and 1366 px, update dates, navigation, touch/keyboard, charts, log scrolling and download. Model calls and official publication require separate approval or resources and are excluded.
+
+## Paid strategy-access foundation (sandbox only)
+
+The public board remains a list of reviewed public summaries grouped by comparable cohort, not an official ranking. Non-owners see the summary and a locked access state on report pages; full report, chart and CSV endpoints share the server-side authorization check. Original owners retain their private reports. The hosted MCP adds `strategy_catalogue`, `strategy_access` and `reuse_strategy`. The latter starts a new private simulation from a separately cleared published plan; it never executes a brokerage action. Existing exploratory private research remains unchanged outside the isolated paid-access pilot. Inside the pilot, ordinary new backtests also require an active grant, independently of the reuse tool, so starting a custom run cannot bypass the paywall. Historical private reports remain accessible.
+
+For an isolated preview database only, apply `migrations/006_strategy_access.sql` and set `KQ_STRATEGY_ACCESS_SANDBOX=1` in preview (or local development). The flag cannot enable reuse in production. A trusted operator may insert an expiring sandbox grant for a test workspace and a separate reuse clearance for an appropriately reviewed test strategy. Do not fabricate customer payments or clearance records. Both are checked on every reuse admission and on access to someone else's full report. Withdrawals and expiry deny new access. Do not run these tests against live customer data.
+
+### Commercial release gates
+
+- [ ] Replace device-only ownership with recoverable authenticated customer identity and verified workspace ownership mapping. Do not accept money for a cookie-only workspace.
+- [ ] Configure Stripe sandbox subscription Checkout on the independent KanzQuant website (MYR 29/month sandbox catalog created); no checkout or upsell tools in the ChatGPT plugin. Store restricted keys and webhook secrets in protected server environment variables. Never infer payment from a redirect.
+- [ ] Persist Stripe Customer/subscription mappings to accounts; verify signed webhook events and reconcile current Stripe state, expected product/price/currency, environment and paid period. Handle duplicates, out-of-order delivery, asynchronous payments, payment failures, cancellation, renewal, dispute/refund/fraud events and revocation. Verify cross-account isolation, expired access and recovery on a new device before live activation. Confirm tax requirements prior to launch.
+- [ ] Confirm commercial market-data rights, publication/strategy reuse rights, and regulatory scope; no automatic official rankings, no live broker execution. Validate historical point-in-time universes before performance claims. Preserve Moomoo as the Shariah filtering source; its remote MCP watchlist/read access and Shariah filter availability need a separate authorized integration test.
+- [ ] Submit/approve ChatGPT directory listing separately. Existing customers can authenticate to access valid entitlements; no digital-goods checkout flow in ChatGPT.
+
+No live billing, provider secrets, production migration or commercial clearance is included in the foundation.

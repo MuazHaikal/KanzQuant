@@ -4,6 +4,7 @@ import { researchTools, scopeResult } from "@/lib/strategies/mcp-tools";
 import { db, enqueue, history, loadReport, uuid } from "@/lib/strategies/store";
 import { guard, Invalid, validate } from "@/lib/strategies/spec";
 import { work } from "@/lib/strategies/worker";
+import { catalogue, reusePublished, strategyAccess } from "@/lib/strategies/catalogue";
 export const maxDuration = 60;
 const headers = { ...noStore, "X-Content-Type-Options": "nosniff" };
 const reply = (id: unknown, result: unknown) => Response.json({ jsonrpc: "2.0", id, result }, { headers });
@@ -42,6 +43,13 @@ export async function POST(req: Request) {
     const owner = profile.id as string, name = message.params?.name, a = message.params?.arguments ?? {};
     if (typeof a !== "object" || Array.isArray(a)) return fault(id, -32602, "Invalid arguments");
     if (name === "research_scope") return output(id, scopeResult);
+    if (name === "strategy_catalogue") return output(id, await catalogue());
+    if (name === "strategy_access") return output(id, { reuse: await strategyAccess(owner), mode: "sandbox pilot; no live billing or trading" });
+    if (name === "reuse_strategy") {
+      const reused = await reusePublished(owner, a.source, a.id, a.session);
+      after(() => work(reused.id));
+      return output(id, { ...reused, status: "queued", report: issuer + "/strategies/report/" + reused.id });
+    }
     if (name === "research_history") {
       const jobs = await history(owner);
       return output(id, { inbox: profile.inbox, jobs: jobs.slice(0, 15) });

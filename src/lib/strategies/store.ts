@@ -3,6 +3,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { dataset, Invalid, specification, type Job, type Plan } from "./spec.ts";
 import type { Report } from "./engine.ts";
 import type { Evaluation } from "./evaluation.ts";
+import { accessUnavailable, sandboxAccessEnabled } from "./access-policy.ts";
 export const db = () => neon(process.env.DATABASE_URL!);
 export const token = () => randomBytes(32).toString("hex");
 export const hash = (t: string) => createHash("sha256").update(t).digest("hex");
@@ -29,13 +30,18 @@ export async function enqueue(
 ) {
   const spec = specification(plan);
   const sql = db();
+  const sandbox = sandboxAccessEnabled();
+  if (sandbox) {
+    const [grant] = await sql`select 1 from strategy.access_grants where owner=${owner} and revoked_at is null and expires_at>now()`;
+    if (!grant) throw new Invalid(accessUnavailable);
+  }
   // Single database transaction. Serialize admission to protect the global and per-owner bounds.
   const results = await sql.transaction([
     sql`select pg_advisory_xact_lock(1717712)`,
     sql`insert into strategy.owners(id) select ${owner} where (select count(*) from strategy.owners where created>now()-interval '24 hours')<200 on conflict do nothing`,
     sql`insert into strategy.jobs (id,owner,session,prompt,provider,plan,spec,dataset,family,status,events)
  select ${id},${owner},${session},${prompt},${provider},${JSON.stringify(plan)}::jsonb,${JSON.stringify(spec)}::jsonb,${dataset},${plan.signal + ":" + plan.interval},'queued',jsonb_build_array('Validated '||${spec.name}::text||' · queued')
- where pg_total_relation_size('strategy.jobs') < 33554432 and exists(select from strategy.owners where id=${owner}) and (select count(*) from strategy.jobs where created>now()-interval '24 hours')<80
+ where pg_total_relation_size('strategy.jobs') < 33554432 and exists(select from strategy.owners where id=${owner} ${sql.unsafe(sandbox ? 'and exists(select from strategy.access_grants a where a.owner=strategy.owners.id and a.revoked_at is null and a.expires_at>now())' : '')}) and (select count(*) from strategy.jobs where created>now()-interval '24 hours')<80
  and (select count(*) from strategy.jobs where owner=${owner} and created>now()-interval '24 hours')<8
  and (select count(*) from strategy.jobs where owner=${owner} and session=${session})<6
  and not exists(select from strategy.jobs where owner=${owner} and status in ('queued','running'))
@@ -61,13 +67,17 @@ export type Saved = {
 } & Job;
 export async function loadReport(id: string, owner: string | null) {
   if (!uuid(id)) return null;
-  const [row] =
-    await db()`select j.id,j.finished::text,j.provider,j.review,j.metrics,j.report,j.robustness,j.stage,d.digest,d.updated,
+  const sql = db();
+  // A public listing exposes only its summary. The full report (including CSV
+  // and chart data) remains owner-scoped unless sandbox reuse is cleared.
+  const access = sandboxAccessEnabled() && owner !== null
+    ? "(j.owner=$2 or (j.review='approved' and j.consent_at is not null and j.cohort is not null and exists(select from strategy.evaluations e where e.job=j.id and e.rights_confirmed and (j.stage='exploratory' or e.eligible)) and exists(select from strategy.reuse_clearances c where c.job=j.id and c.revoked_at is null) and exists(select from strategy.access_grants a where a.owner=$2 and a.revoked_at is null and a.expires_at>now())))"
+    : "j.owner=$2";
+  const [row] = await sql.query(`select j.id,j.finished::text,j.provider,j.review,j.metrics,j.report,j.robustness,j.stage,d.digest,d.updated,
  (select count(*)::int from strategy.jobs k where k.owner=j.owner and k.created<=j.created and k.step>=1) trials,
  (select count(*)::int from strategy.jobs k where k.owner=j.owner and k.created<j.created and k.family=j.family and k.step>=1) similar,
  (select count(*)::int from strategy.jobs k where k.owner=j.owner and k.created<j.created and k.plan=j.plan and k.step>=1) duplicate
- from strategy.jobs j join strategy.datasets d on d.id=j.dataset where j.id=${id} and j.status='completed' and
- (j.owner=${owner} or (j.review='approved' and j.consent_at is not null and exists(select from strategy.evaluations e where e.job=j.id and e.rights_confirmed and (j.stage='exploratory' or e.eligible))))`;
+ from strategy.jobs j join strategy.datasets d on d.id=j.dataset where j.id=$1 and j.status='completed' and ${access}`, [id, owner]);
   return row as Saved | undefined;
 }
 export type Listing = {

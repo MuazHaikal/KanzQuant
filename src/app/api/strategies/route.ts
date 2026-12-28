@@ -12,6 +12,7 @@ import {
 } from "@/lib/strategies/store";
 import { guard, interpret, Invalid, validate } from "@/lib/strategies/spec";
 import { work } from "@/lib/strategies/worker";
+import { reusePublished, strategyAccess } from "@/lib/strategies/catalogue";
 export const maxDuration = 60;
 const reply = (data: unknown, status = 200) =>
   NextResponse.json(data, { status, headers: { "Cache-Control": "private, no-store" } });
@@ -31,7 +32,7 @@ export async function GET(req: NextRequest) {
     ]);
     const pending = jobs.find((j) => j.status === "queued" || j.status === "running");
     if (pending && Date.now() - Date.parse(pending.created) > 61000) after(() => work(pending.id));
-    return reply({ jobs, paired: profile?.paired, inbox: profile?.inbox });
+    return reply({ jobs, paired: profile?.paired, inbox: profile?.inbox, strategyReuse: await strategyAccess(owner) });
   } catch {
     return offline();
   }
@@ -93,6 +94,12 @@ export async function POST(req: NextRequest) {
     if (!agent && action === "clear") {
       await sql`update strategy.owners set inbox=null where id=${owner} and inbox->>'id'=${id}`;
       return respond({ id });
+    }
+    if (action === "reuse") {
+      if (!existing) return denied();
+      const reused = await reusePublished(owner, body.source, id, session);
+      after(() => work(id));
+      return respond(reused);
     }
     if (action === "submit") {
       if (typeof prompt !== "string" || !uuid(session)) throw new Invalid("Invalid prompt or session.");

@@ -2,18 +2,33 @@ import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { PageHeader } from "@/components/page-header";
-import { cookieName, loadReport, ownerOf } from "@/lib/strategies/store";
+import { cookieName, loadReport, ownerOf, listings } from "@/lib/strategies/store";
 import { num, pct } from "@/lib/strategies/spec";
 import { total } from "@/lib/strategies/cost";
 import { MetricsRow, title, cadence, tone } from "../../display";
 import { ArrowLeft } from "lucide-react";
+import { canReuse } from "@/lib/strategies/catalogue";
+import { ReuseStrategy } from "./reuse";
 import { Chart } from "../../[id]/chart";
 import { Trades } from "../../[id]/trades";
 export const metadata = { title: "Strategy report | KanzQuant", robots: { index: false } };
 export default async function Strategy({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const row = await loadReport(id, ownerOf((await cookies()).get(cookieName)?.value));
-  if (!row) notFound();
+  const owner = ownerOf((await cookies()).get(cookieName)?.value);
+  const row = await loadReport(id, owner);
+  if (!row) {
+    const publicRow = (await listings()).find(r => r.id === id);
+    if (!publicRow) notFound();
+    return <article className="kq-report">
+      <nav className="kq-secondary" aria-label="Strategy navigation"><Link href="/strategies/leaderboard"><ArrowLeft size={15}/> Leaderboard</Link></nav>
+      <PageHeader title={publicRow.name} updatedAt={publicRow.finished}/>
+      <p>{publicRow.start}–{publicRow.end} · {publicRow.universe} · {publicRow.stage} · {publicRow.cohort}</p>
+      <MetricsRow m={publicRow.metrics}/>
+      <ReuseStrategy source={id} allowed={false}/>
+      <p>Full report, reusable calculations and trade history require access. This retrospective research does not establish future returns or Shariah compliance.</p>
+    </article>;
+  }
+  const reuseAllowed = await canReuse(owner, id);
   const { report: r, metrics: m, robustness: v } = row;
   if (!m) notFound();
   const { curve, spec: s, model } = r;
@@ -37,6 +52,7 @@ export default async function Strategy({ params }: { params: Promise<{ id: strin
     <PageHeader title={title(s)} updatedAt={row.finished}/>
     <p>{years[0]}–{years.at(-1)} · US 10 (retrospective) · Price returns · {cadence(s.interval)} · Top {s.positions}</p>
     <MetricsRow m={m} full/>
+    {reuseAllowed && <ReuseStrategy source={id} allowed/>}
     <Chart curve={curve}/>
     <div className="kq-columns">
       <section><h2>Annual returns</h2>
