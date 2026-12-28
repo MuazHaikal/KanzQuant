@@ -28,7 +28,7 @@ export default async function Access({ searchParams }: { searchParams: Promise<{
       <div className="kq-tools">
         {billing && !active && status !== "processing" && <form method="post" action={base + "checkout"}><button>Start test subscription</button></form>}
         {billing && <form method="post" action={base + "portal"}><button>Manage subscription</button></form>}
-        {billing && <form method="post" action={base + "sign-out"}><button>Sign out</button></form>}
+        <form method="post" action="/api/strategies/account/sign-out"><button>Sign out</button></form>
         {active && <Link href="/strategies/settings">Connect ChatGPT</Link>}
       </div>
     </> : <Link href="/api/strategies/account/sign-in" prefetch={false}>Sign in with Google</Link>}
