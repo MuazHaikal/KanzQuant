@@ -1,6 +1,6 @@
 import { after } from "next/server";
 import { challengeHeader, digest, issuer, noStore } from "@/lib/strategies/mcp-auth";
-import { researchTools, scopeResult } from "@/lib/strategies/mcp-tools";
+import { researchTools, scopeResult, researchResultStatus } from "@/lib/strategies/mcp-tools";
 import { db, enqueue, history, loadReport, uuid } from "@/lib/strategies/store";
 import { guard, Invalid, validate } from "@/lib/strategies/spec";
 import { work } from "@/lib/strategies/worker";
@@ -77,7 +77,7 @@ export async function POST(req: Request) {
       }
       const row = await loadReport(a.id, owner);
       if (!row) return output(id, { error: "Report unavailable." }, true);
-      return output(id, { status: job.status, metrics: row.metrics, robustness: row.robustness, costs: row.report.costs,
+      return output(id, { status: job.status, metrics: row.metrics, ...researchResultStatus(row.robustness, row.review, row.stage), costs: row.report.costs,
         spec: row.report.spec, report: issuer + "/strategies/report/" + a.id, scope: scopeResult.limits });
     }
     return fault(id, -32602, "Unknown tool");

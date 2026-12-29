@@ -17,4 +17,33 @@ export const researchTools = [
   tool("submit_strategy", "Run backtest", limits + " Submit only supported validated parameters. Generate UUID v4 request and session identifiers, reusing request ID on retry. Requires user confirmation.", schema({ id, session: id, prompt: { type: "string", maxLength: 800 }, plan: planSchema }, ["id", "session", "prompt", "plan"]), false),
   tool("strategy_result", "Backtest result", "Retrieve current status and verified results for a private job. Never invent performance or report completion before the engine finishes.", schema({ id }, ["id"]), true)
 ];
-export const scopeResult = { limits, basket, planSchema, publication: "Exploratory only. Reports are private until separately approved. Official ranking and trading automation are unavailable." };
+// Separate research release, ranking qualification and real-order eligibility.
+export const publicationPolicy = {
+  researchPublication: "Completed exploratory research may be submitted for publication. Publication requires recorded contributor consent, research review and verified data rights, not Shariah screening or official-ranking eligibility.",
+  officialRanking: "Closed for the retrospective fixed basket. The reported validation checks do not establish point-in-time performance.",
+  shariahScreeningRequiredForResearchPublication: false,
+  shariahScreeningRequiredBeforeLiveOrders: true,
+  liveTradingAvailable: false,
+};
+export function researchResultStatus<T extends { eligible: boolean }>(evaluation: T, review: string | null, stage: string | null) {
+  const { eligible, ...checks } = evaluation;
+  return {
+    robustness: checks,
+    officialRanking: {
+      eligible,
+      reason: eligible ? "Engine qualification; separate ranking review applies." : publicationPolicy.officialRanking,
+    },
+    researchPublication: {
+      stage,
+      reviewStatus: review,
+      shariahScreeningRequired: false,
+      policy: publicationPolicy.researchPublication,
+    },
+    execution: {
+      available: false,
+      shariahScreeningRequired: true,
+      policy: "Research results are not Shariah-screened. Before any future real buy or sell order, verify current Shariah eligibility using the broker's screening; no order integration is enabled.",
+    },
+  };
+}
+export const scopeResult = { limits, basket, planSchema, publication: publicationPolicy };

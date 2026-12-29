@@ -4,6 +4,7 @@ import { fees, total } from "../src/lib/strategies/cost.ts";
 import { validate, interpret, symbols } from "../src/lib/strategies/spec.ts";
 import { simulate, statistics, csv } from "../src/lib/strategies/engine.ts";
 import { evaluate } from "../src/lib/strategies/evaluation.ts";
+import { researchResultStatus, scopeResult } from "../src/lib/strategies/mcp-tools.ts";
 import { checkPaperIntent } from "../src/lib/strategies/broker.ts";
 const plan = interpret("63-day momentum, top 3, monthly");
 test("closed plan grammar and follow-up", () => {
@@ -129,4 +130,21 @@ test("paper risk gate fails closed", () => {
   ])
     assert.throws(() => checkPaperIntent(order, { ...gate, ...change }, account, account));
   assert.throws(() => checkPaperIntent(order, gate, account, { ...account, cash: 99 }));
+});
+
+test("unscreened exploratory research publication is separate from ranking and live orders", () => {
+  const v = evaluate(plan, bars, run.report);
+  for (const review of [null, "requested", "approved", "withdrawn"]) {
+    const status = researchResultStatus(v, review, "exploratory");
+    assert.equal(status.officialRanking.eligible, false);
+    assert.equal(status.researchPublication.shariahScreeningRequired, false);
+    assert.equal(status.researchPublication.reviewStatus, review);
+    assert.match(status.researchPublication.policy, /consent.*review.*data rights/);
+    assert.equal(status.execution.available, false);
+    assert.equal(status.execution.shariahScreeningRequired, true);
+    assert.equal("eligible" in status.robustness, false);
+    assert.deepEqual(status.robustness.test, v.test);
+  }
+  assert.equal(scopeResult.publication.shariahScreeningRequiredForResearchPublication, false);
+  assert.equal(scopeResult.publication.shariahScreeningRequiredBeforeLiveOrders, true);
 });
