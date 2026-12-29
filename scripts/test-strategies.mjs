@@ -5,6 +5,9 @@ import { validate, interpret, symbols } from "../src/lib/strategies/spec.ts";
 import { simulate, statistics, csv } from "../src/lib/strategies/engine.ts";
 import { evaluate } from "../src/lib/strategies/evaluation.ts";
 import { researchResultStatus, scopeResult } from "../src/lib/strategies/mcp-tools.ts";
+import { qualification, clearance } from "../src/lib/strategies/publication.ts";
+import { dataset, engine, methodology } from "../src/lib/strategies/spec.ts";
+import { model } from "../src/lib/strategies/cost.ts";
 import { checkPaperIntent } from "../src/lib/strategies/broker.ts";
 const plan = interpret("63-day momentum, top 3, monthly");
 test("closed plan grammar and follow-up", () => {
@@ -147,4 +150,21 @@ test("unscreened exploratory research publication is separate from ranking and l
   }
   assert.equal(scopeResult.publication.shariahScreeningRequiredForResearchPublication, false);
   assert.equal(scopeResult.publication.shariahScreeningRequiredBeforeLiveOrders, true);
+});
+
+test("historical leaderboard requires strict validation Sharpe, complete window and closed trades", () => {
+  const e = { test: { sharpe: 1.0001, n: 720, from: "2021-12-31", to: "2024-12-31" }, trades: 30 };
+  assert.equal(qualification(e).qualifies, true);
+  for (const sharpe of [1, 0.99, null, NaN, Infinity]) assert.equal(qualification({...e,test:{...e.test,sharpe}}).qualifies,false);
+  assert.equal(qualification({...e,trades:29}).qualifies,false);
+  for (const test of [{...e.test,n:719},{...e.test,from:"2022-01-03"},{...e.test,to:"2024-12-30"}]) assert.equal(qualification({...e,test}).qualifies,false);
+  const v={...e,eligible:false};
+  assert.equal(researchResultStatus(v,null,"exploratory").researchPublication.status,"private");
+  assert.equal(researchResultStatus(v,"requested","exploratory").researchPublication.status,"pending_clearance_or_duplicate_check");
+  assert.equal(researchResultStatus({...v,trades:23},"requested","exploratory").researchPublication.status,"not_qualified");
+});
+test("automation clearance fails closed without an exact reviewed version", () => {
+  const conf={dataset,digest:"a".repeat(64),engine,methodology,costModel:model.id,reviewReference:"synthetic-test-only"};
+  for (const raw of [undefined,"","{}", "invalid", JSON.stringify({...conf,digest:"bad"}),JSON.stringify({...conf,reviewReference:" "}),JSON.stringify({...conf,engine:"other"})]) assert.equal(clearance(raw),null);
+  assert.equal(clearance(JSON.stringify(conf)).digest,conf.digest);
 });

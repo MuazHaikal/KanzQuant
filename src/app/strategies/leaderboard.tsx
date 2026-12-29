@@ -6,9 +6,9 @@ import type { Listing } from "@/lib/strategies/store";
 const headers = ["Strategy", "Period", "Universe", "CAGR", "Drawdown", "Sharpe"];
 const definitions = [
   "Strategy name",
-  "Actual backtest dates",
+  "Historical validation period (2022–24)",
   scope,
-  "Net compound annual growth rate",
+  "Validation net compound annual growth rate",
   "Maximum peak-to-trough loss after costs",
   "Annualised daily net return divided by volatility, zero cash rate",
 ];
@@ -16,8 +16,8 @@ function value(r: Listing, i: number) {
   return [r.name, r.start, r.universe, r.metrics.cagr, r.metrics.mdd, r.metrics.sharpe][i];
 }
 export function Leaderboard({ rows }: { rows: Listing[] }) {
-  const [sort, setSort] = useState(0),
-    [dir, setDir] = useState(1),
+  const [sort, setSort] = useState(5),
+    [dir, setDir] = useState(-1),
     [tip, setTip] = useState<number>();
   const groups = Array.from(
     new Set(rows.map((r) => [r.stage, r.cohort, r.start, r.end, r.universe].join(" · "))),
@@ -27,7 +27,7 @@ export function Leaderboard({ rows }: { rows: Listing[] }) {
       {(groups.length ? groups : [""]).map((group) => (
         <div key={group} role="region" aria-label="Strategy research" tabIndex={0} className="kq-scroll">
           <table>
-            {group && <caption>{group}</caption>}
+            {group && <caption>Historical validation · {group}</caption>}
             <thead>
               <tr>
                 {headers.map((h, i) => (
@@ -54,7 +54,7 @@ export function Leaderboard({ rows }: { rows: Listing[] }) {
               {!rows.length ? (
                 <tr>
                   <td colSpan={6} className="kq-empty">
-                    No approved strategies yet.
+                    No qualifying published strategies yet.
                   </td>
                 </tr>
               ) : (
@@ -72,7 +72,7 @@ export function Leaderboard({ rows }: { rows: Listing[] }) {
                         <Link href={"/strategies/report/" + r.id}>{r.name}</Link>
                       </td>
                       <td title={r.start + " to " + r.end}>
-                        {r.start.slice(0, 4)}–{r.end.slice(2, 4)}
+                        2022–24
                       </td>
                       <td>{r.universe}</td>
                       <td>{pct(r.metrics.cagr)}</td>

@@ -382,3 +382,6 @@
   .kq-report table {font-size:13px;}
   .kq-report :is(td,th) {padding:8px 5px;}
 }
+
+.kq-publication-optin { display:flex; align-items:center; gap:6px; font-size:0.8rem; cursor:pointer; }
+.kqs .kq-publication-optin input { width:auto; flex:none; margin:0; padding:0; }

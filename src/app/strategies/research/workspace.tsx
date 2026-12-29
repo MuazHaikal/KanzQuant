@@ -15,6 +15,7 @@ import {
   num,
   specification,
 } from "@/lib/strategies/spec";
+import { qualification } from "@/lib/strategies/publication";
 import { available, propose } from "@/lib/strategies/providers";
 async function api(body?: object) {
   const res = await fetch("/api/strategies", {
@@ -52,6 +53,7 @@ export function Workspace() {
     [inbox, setInbox] = useState<Inbox>();
   const [connection, setConnection] = useState("");
   const [notice, setNotice] = useState("");
+  const [publishIfQualified, setPublishIfQualified] = useState(false);
   async function copyServer() {
     try { await navigator.clipboard.writeText(serverUrl); setNotice("Server URL copied. Paste it in ChatGPT."); }
     catch { setNotice("Copy the server URL shown above."); }
@@ -117,6 +119,7 @@ export function Workspace() {
     setError("");
     setDraft(undefined);
     setPrompt("");
+    setPublishIfQualified(false);
     composer.current?.focus();
   }
   async function run(action: string, id?: string) {
@@ -136,10 +139,12 @@ export function Workspace() {
           provider,
           prompt,
           plan: draft,
+          publishIfQualified,
         });
         setSelected(data.session);
         setPrompt("");
         setDraft(undefined);
+        setPublishIfQualified(false);
       } else {
         const data = await api({ action, id });
         if (action === "issue" || action === "revoke") {
@@ -304,15 +309,15 @@ export function Workspace() {
                     <Link href={"/strategies/report/" + j.id}>View report</Link>
                       {j.review === "requested" || j.review === "approved" ? (
                         <button disabled={busy} onClick={() => run("withdraw", j.id)}>
-                          {j.review === "approved" ? "Published" : "Review requested"} · Withdraw
+                          {j.review === "approved" ? "Published" : j.validation && qualification({test:j.validation,trades:j.validation_trades ?? 0}).qualifies ? "Pending clearance" : "Not qualified"} · Withdraw
                         </button>
                       ) : (
                         <>
                           <p>
-                            Review allows anonymous publication of the report and trades. Prompts stay private.
+                            Only qualified anonymous performance summaries can be published. Rules and trades stay private.
                           </p>
                           <button disabled={busy} onClick={() => run("consent", j.id)}>
-                            Submit for review
+                            Allow publication if qualified
                           </button>
                         </>
                       )}
@@ -384,6 +389,9 @@ export function Workspace() {
               sessions.
             </p>
           )}
+          <div className="kq-line">
+            <label className="kq-publication-optin"><input type="checkbox" checked={publishIfQualified} disabled={busy} onChange={e=>setPublishIfQualified(e.target.checked)}/> Automatically publish anonymous summary if qualified</label>
+          </div>
           <div className="kq-line">
             <button type="button" disabled={busy} onClick={() => {router.push("/strategies/settings"); setError("");}}>
               {provider === "Rules" ? (paired ? "AI connected" : "Connect AI") : provider === "MCP" ? "External AI" : provider}

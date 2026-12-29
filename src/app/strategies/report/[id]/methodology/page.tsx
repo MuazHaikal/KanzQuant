@@ -2,13 +2,15 @@ import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { PageHeader } from "@/components/page-header";
-import { cookieName, loadReport, ownerOf } from "@/lib/strategies/store";
+import { cookieName, loadReport, browserOwner } from "@/lib/strategies/store";
+import { googleCustomerCookie } from "@/lib/strategies/google-account";
 import { num, pct } from "@/lib/strategies/spec";
 import { total } from "@/lib/strategies/cost";
 export const metadata = { title: "Strategy methodology | KanzQuant", robots: { index: false } };
 export default async function Strategy({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const row = await loadReport(id, ownerOf((await cookies()).get(cookieName)?.value));
+  const jar = await cookies();
+  const row = await loadReport(id, await browserOwner(jar.get(googleCustomerCookie)?.value,jar.get(cookieName)?.value));
   if (!row) notFound();
   const { report: r, metrics: m, robustness: v } = row;
   if (!m) notFound();

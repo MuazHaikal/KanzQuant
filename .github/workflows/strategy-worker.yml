@@ -18,3 +18,4 @@ jobs:
       - run: node scripts/strategy-worker.mjs
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          KQ_AUTO_PUBLICATION_CLEARANCE: ${{ secrets.KQ_AUTO_PUBLICATION_CLEARANCE }}

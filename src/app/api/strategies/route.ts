@@ -6,12 +6,14 @@ import {
   enqueue,
   hash,
   history,
-  ownerOf,
+  browserOwner,
   token,
   uuid,
 } from "@/lib/strategies/store";
 import { guard, interpret, Invalid, validate } from "@/lib/strategies/spec";
 import { work } from "@/lib/strategies/worker";
+import { publishQualified } from "@/lib/strategies/publication-store";
+import { googleCustomerCookie } from "@/lib/strategies/google-account";
 export const maxDuration = 60;
 const reply = (data: unknown, status = 200) =>
   NextResponse.json(data, { status, headers: { "Cache-Control": "private, no-store" } });
@@ -19,7 +21,7 @@ const denied = () => reply({ error: "Unauthorized research request." }, 401);
 const offline = () => reply({ error: "Research storage unavailable. Try again later." }, 503);
 async function identity(req: NextRequest) {
   const auth = req.headers.get("authorization");
-  return auth ? await agentOwner(auth) : ownerOf(req.cookies.get(cookieName)?.value);
+  return auth ? await agentOwner(auth) : await browserOwner(req.cookies.get(googleCustomerCookie)?.value, req.cookies.get(cookieName)?.value);
 }
 export async function GET(req: NextRequest) {
   try {
@@ -86,7 +88,7 @@ export async function POST(req: NextRequest) {
       if (typeof prompt !== "string" || !uuid(session)) throw new Invalid("Invalid objective.");
       guard(prompt);
       const [sent] =
-        await sql`update strategy.owners set inbox=${JSON.stringify({ id, session, prompt })}::jsonb where id=${owner} and agent_hash is not null and agent_until>now() and inbox is null returning id`;
+        await sql`update strategy.owners set inbox=${JSON.stringify({ id, session, prompt, publishIfQualified: body.publishIfQualified === true })}::jsonb where id=${owner} and agent_hash is not null and agent_until>now() and inbox is null returning id`;
       if (!sent) throw new Invalid("Issue a token or clear the pending objective first.");
       return respond({ id, session });
     }
@@ -106,14 +108,16 @@ export async function POST(req: NextRequest) {
       const [prior] =
         await sql`select plan from strategy.jobs where owner=${owner} and session=${session} order by created desc limit 1`;
       const plan = provider === "Rules" ? interpret(prompt, prior?.plan) : validate(body.plan);
-      await enqueue(owner, id, session, prompt, provider, plan);
+      await enqueue(owner, id, session, prompt, provider, plan, !agent && body.publishIfQualified === true);
       after(() => work(id));
       return respond({ id, session, plan });
     }
     if (!agent && (action === "consent" || action === "withdraw")) {
       const [saved] =
         await sql`update strategy.jobs set review=${action === "consent" ? "requested" : "withdrawn"},consent_at=case when ${action === "consent"} then now() else null end,approved_at=null where owner=${owner} and id=${id} and status='completed' returning id`;
-      return saved ? respond({ id }) : denied();
+      if (!saved) return denied();
+      if (action === "consent") await publishQualified(id).catch(() => false);
+      return respond({ id });
     }
     if (!["pause", "cancel", "resume"].includes(action)) throw new Invalid("Unknown action");
     const next = action === "pause" ? "paused" : action === "cancel" ? "cancelled" : "queued";

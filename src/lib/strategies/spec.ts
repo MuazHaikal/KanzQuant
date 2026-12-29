@@ -138,9 +138,10 @@ export type Metrics = {
   win: number | null;
   factor: number | null;
 };
-export type Inbox = { id: string; session: string; prompt: string };
+export type Inbox = { id: string; session: string; prompt: string; publishIfQualified?: boolean };
 export type Job = {
-  validation?: { sharpe: number | null; cagr: number };
+  validation?: { sharpe: number | null; cagr: number; n: number; from: string; to: string };
+  validation_trades?: number;
   id: string;
   session: string;
   prompt: string;

@@ -31,7 +31,7 @@ export async function POST(req: Request) {
       const requested = message.params?.protocolVersion;
       const protocolVersion = ["2025-06-18", "2025-11-25"].includes(requested) ? requested : "2025-11-25";
       return reply(id, { protocolVersion, capabilities: { tools: {} }, serverInfo: { name: "KanzQuant", version: "1.1.0" },
-        instructions: "Use research_scope first. Submit supported rules only, then retrieve verified results. No automatic publication or trading. Research permissions require OAuth." });
+        instructions: "Use research_scope first. Submit supported rules only, then retrieve verified results. Automatic historical summary publication requires explicit contributor opt-in and verified clearance; no trading. Research permissions require OAuth." });
     }
     if (message.method === "ping") return reply(id, {});
     if (message.method === "tools/list") return reply(id, { tools: researchTools });
@@ -63,7 +63,8 @@ export async function POST(req: Request) {
       if (!uuid(a.id) || !uuid(a.session) || typeof a.prompt !== "string") throw new Invalid("Expected UUID v4 request and session IDs and a prompt.");
       guard(a.prompt);
       const plan = validate(a.plan);
-      await enqueue(owner, a.id, a.session, a.prompt, "External agent", plan);
+      if (a.publishIfQualified !== undefined && typeof a.publishIfQualified !== "boolean") throw new Invalid("Expected a boolean publication opt-in.");
+      await enqueue(owner, a.id, a.session, a.prompt, "External agent", plan, a.publishIfQualified === true);
       after(() => work(a.id));
       return output(id, { id: a.id, session: a.session, status: "queued", report: issuer + "/strategies/report/" + a.id, plan });
     }

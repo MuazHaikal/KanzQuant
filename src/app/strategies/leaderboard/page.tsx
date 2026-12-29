@@ -8,9 +8,10 @@ export default async function Strategies() {
   return (
     <>
       <div className="kq-line">
-        <PageHeader title="Leaderboard" updatedAt={rows?.[0]?.finished} />
+        <PageHeader title="Leaderboard" updatedAt={rows?.map(r=>r.finished).sort().at(-1)} />
         <Link className="kq-quiet" href="/strategies#new">New research</Link>
       </div>
+      <p>Historical validation · Sharpe above 1.0 · 30 closed trades minimum · <Link href="/strategies/methodology">Methodology</Link></p>
       {rows ? (
         <Leaderboard rows={rows} />
       ) : (

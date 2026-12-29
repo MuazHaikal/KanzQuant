@@ -1,6 +1,8 @@
 import { db, uuid } from "./store.ts";
 import { simulate } from "./engine.ts";
 import { evaluate } from "./evaluation.ts";
+import { qualification } from "./publication.ts";
+import { publishQualified } from "./publication-store.ts";
 import { dataset, validate } from "./spec.ts";
 import { randomUUID } from "node:crypto";
 
@@ -34,9 +36,10 @@ export async function work(id: string) {
         if (!ok) return;
       }
       const evaluation = evaluate(plan, data.bars, report);
-      await sql`update strategy.jobs set step=2,robustness=${JSON.stringify(evaluation)}::jsonb,status='completed',stage='exploratory',finished=now(),lease=null,
+      const [completed] = await sql`update strategy.jobs set step=2,robustness=${JSON.stringify(evaluation)}::jsonb,status='completed',stage='exploratory',finished=now(),lease=null,
  events=events||jsonb_build_array(${evaluation.test.n + " validation returns · " + evaluation.sensitivity.length + " lookback variants · report ready"}::text)
- where id=${id} and lease=${lease} and expires>now()`;
+ where id=${id} and lease=${lease} and expires>now() returning id`;
+      if (completed && qualification(evaluation).qualifies) await publishQualified(id).catch(() => false);
       return;
     } catch {
       const [retry] =

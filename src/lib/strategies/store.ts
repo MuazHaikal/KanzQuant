@@ -3,11 +3,16 @@ import { createHash, randomBytes } from "node:crypto";
 import { dataset, Invalid, specification, type Job, type Plan } from "./spec.ts";
 import type { Report } from "./engine.ts";
 import type { Evaluation } from "./evaluation.ts";
+import { customerSessionOwner } from "./google-account.ts";
+import { MIN_SHARPE, MIN_TRADES, MIN_SESSIONS, VALIDATION_FROM, VALIDATION_TO } from "./publication.ts";
 export const db = () => neon(process.env.DATABASE_URL!);
 export const token = () => randomBytes(32).toString("hex");
 export const hash = (t: string) => createHash("sha256").update(t).digest("hex");
 export const cookieName = process.env.VERCEL ? "__Host-kq-strategy" : "kq-strategy";
 export const ownerOf = (t?: string) => (t && /^[a-f0-9]{64}$/.test(t) ? hash(t) : null);
+export async function browserOwner(customer?: string, legacy?: string) {
+  return (await customerSessionOwner(customer)) ?? ownerOf(legacy);
+}
 export const uuid = (t: unknown): t is string =>
   typeof t === "string" && /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(t);
 export async function agentOwner(auth: string) {
@@ -17,7 +22,7 @@ export async function agentOwner(auth: string) {
   return row?.id as string | undefined;
 }
 export async function history(owner: string) {
-  return (await db()`select id,session,prompt,provider,status,created,finished,step,events,plan,metrics,review,robustness->'test' as validation from strategy.jobs where owner=${owner} order by created desc limit 100`) as Job[];
+  return (await db()`select id,session,prompt,provider,status,created,finished,step,events,plan,metrics,review,robustness->'test' as validation,robustness->'trades' as validation_trades from strategy.jobs where owner=${owner} order by created desc limit 100`) as Job[];
 }
 export async function enqueue(
   owner: string,
@@ -26,6 +31,7 @@ export async function enqueue(
   prompt: string,
   provider: string,
   plan: Plan,
+  publishIfQualified = false,
 ) {
   const spec = specification(plan);
   const sql = db();
@@ -33,8 +39,10 @@ export async function enqueue(
   const results = await sql.transaction([
     sql`select pg_advisory_xact_lock(1717712)`,
     sql`insert into strategy.owners(id) select ${owner} where (select count(*) from strategy.owners where created>now()-interval '24 hours')<200 on conflict do nothing`,
-    sql`insert into strategy.jobs (id,owner,session,prompt,provider,plan,spec,dataset,family,status,events)
- select ${id},${owner},${session},${prompt},${provider},${JSON.stringify(plan)}::jsonb,${JSON.stringify(spec)}::jsonb,${dataset},${plan.signal + ":" + plan.interval},'queued',jsonb_build_array('Validated '||${spec.name}::text||' · queued')
+    sql`insert into strategy.jobs (id,owner,session,prompt,provider,plan,spec,dataset,family,status,events,review,consent_at)
+ select ${id},${owner},${session},${prompt},${provider},${JSON.stringify(plan)}::jsonb,${JSON.stringify(spec)}::jsonb,${dataset},${plan.signal + ":" + plan.interval},'queued',jsonb_build_array('Validated '||${spec.name}::text||' · queued'),
+ case when ${publishIfQualified} or exists(select from strategy.owners where id=${owner} and inbox->>'id'=${id} and inbox->>'session'=${session} and inbox->>'prompt'=${prompt} and inbox->'publishIfQualified'='true'::jsonb) then 'requested' end,
+ case when ${publishIfQualified} or exists(select from strategy.owners where id=${owner} and inbox->>'id'=${id} and inbox->>'session'=${session} and inbox->>'prompt'=${prompt} and inbox->'publishIfQualified'='true'::jsonb) then now() end
  where pg_total_relation_size('strategy.jobs') < 33554432 and exists(select from strategy.owners where id=${owner}) and (select count(*) from strategy.jobs where created>now()-interval '24 hours')<80
  and (select count(*) from strategy.jobs where owner=${owner} and created>now()-interval '24 hours')<8
  and (select count(*) from strategy.jobs where owner=${owner} and session=${session})<6
@@ -60,32 +68,41 @@ export type Saved = {
   provider: string;
 } & Job;
 export async function loadReport(id: string, owner: string | null) {
-  if (!uuid(id)) return null;
+  if (!uuid(id) || !owner) return null;
   const [row] =
     await db()`select j.id,j.finished::text,j.provider,j.review,j.metrics,j.report,j.robustness,j.stage,d.digest,d.updated,
  (select count(*)::int from strategy.jobs k where k.owner=j.owner and k.created<=j.created and k.step>=1) trials,
  (select count(*)::int from strategy.jobs k where k.owner=j.owner and k.created<j.created and k.family=j.family and k.step>=1) similar,
  (select count(*)::int from strategy.jobs k where k.owner=j.owner and k.created<j.created and k.plan=j.plan and k.step>=1) duplicate
  from strategy.jobs j join strategy.datasets d on d.id=j.dataset where j.id=${id} and j.status='completed' and
- (j.owner=${owner} or (j.review='approved' and j.consent_at is not null and exists(select from strategy.evaluations e where e.job=j.id and e.rights_confirmed and (j.stage='exploratory' or e.eligible))))`;
+ j.owner=${owner}`;
   return row as Saved | undefined;
 }
 export type Listing = {
-  id: string;
-  name: string;
-  start: string;
-  end: string;
-  universe: string;
-  finished: string;
-  metrics: Job["metrics"] & object;
-  cohort: string;
-  stage: string;
+  id: string; name: string; start: string; end: string; universe: string; finished: string;
+  metrics: Pick<NonNullable<Job["metrics"]>, "cagr" | "mdd" | "sharpe">;
+  closedTrades: number; sessions: number; cohort: string; stage: string;
 };
-export async function listings() {
+async function publishedSummaries(id: string | null = null) {
   if (!process.env.DATABASE_URL) return [];
-  return await db()`select j.id,spec->>'name' as name,report->'curve'->0->>'date' as start,report->'curve'->-1->>'date' as end_date,
- 'US 10' as universe,approved_at::text as finished,metrics,cohort,stage from strategy.jobs j join strategy.evaluations e on e.job=j.id
- where j.status='completed' and j.review='approved' and j.consent_at is not null and e.rights_confirmed and j.cohort is not null and (stage='exploratory' or e.eligible) order by approved_at desc limit 200`.then(
-    (rows) => rows.map((r) => ({ ...r, end: r.end_date })) as Listing[],
-  );
+  // Public allowlist: no recipe, trades, prompt, owner or full report.
+  return await db()`select j.id,'Strategy '||upper(left(j.id::text,8)) as name,
+    j.robustness->'test'->>'from' as start,j.robustness->'test'->>'to' as end,
+    'US 10' as universe,j.approved_at::text as finished,
+    jsonb_build_object('cagr',j.robustness->'test'->'cagr','mdd',j.robustness->'test'->'mdd','sharpe',j.robustness->'test'->'sharpe') as metrics,
+    (j.robustness->>'trades')::int as "closedTrades",(j.robustness->'test'->>'n')::int as sessions,j.cohort,j.stage
+    from strategy.jobs j join strategy.evaluations e on e.job=j.id
+    where j.status='completed' and j.review='approved' and j.consent_at is not null and e.rights_confirmed and j.cohort is not null and j.stage='exploratory'
+    and (j.robustness->'test'->>'sharpe')::numeric > ${MIN_SHARPE}
+    and (j.robustness->'test'->>'n')::int >= ${MIN_SESSIONS}
+    and (j.robustness->>'trades')::int >= ${MIN_TRADES}
+    and j.robustness->'test'->>'from' <= ${VALIDATION_FROM}
+    and j.robustness->'test'->>'to' >= ${VALIDATION_TO}
+    and (${id}::uuid is null or j.id=${id}::uuid)
+    order by (j.robustness->'test'->>'sharpe')::numeric desc,j.id limit 200` as Listing[];
+}
+export async function listings() { return publishedSummaries(); }
+export async function loadPublishedSummary(id: string) {
+  if (!uuid(id)) return null;
+  return (await publishedSummaries(id))[0] ?? null;
 }
