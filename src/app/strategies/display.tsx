@@ -1,6 +1,6 @@
 import { pct, num, type Plan, type Metrics } from "@/lib/strategies/spec";
-export const title = (p: Plan) => p.lookback + "-Day " + p.signal[0].toUpperCase() + p.signal.slice(1);
-export const cadence = (n:number) => n === 21 ? "Monthly" : n === 5 ? "Weekly" : "Quarterly";
+export const title = (p: Plan) => p.signal === "annual_winner" ? "Previous-Year Winner" : p.lookback + "-Day " + p.signal[0].toUpperCase() + p.signal.slice(1);
+export const cadence = (n:number) => n === 252 ? "Annual" : n === 21 ? "Monthly" : n === 5 ? "Weekly" : "Quarterly";
 export const tone = (n:number) => n > 0 ? "kq-gain" : n < 0 ? "kq-loss" : "";
 export function MetricsRow({m, full=false}: {m: Pick<Metrics,"cagr"|"mdd"|"sharpe"> & Partial<Metrics>; full?:boolean}) {
   return <dl className="kq-stats">
@@ -12,3 +12,4 @@ export function MetricsRow({m, full=false}: {m: Pick<Metrics,"cagr"|"mdd"|"sharp
     <div><dt>Profit factor</dt><dd>{num(m.factor ?? null)}</dd></div></>}
   </dl>;
 }
+

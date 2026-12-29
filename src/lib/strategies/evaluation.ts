@@ -43,7 +43,7 @@ export function evaluate(p: Plan, bars: Bar[], report: Report) {
       curve.slice(curve.findIndex((x) => x.date >= String(y)) - 1).filter((x) => x.date < String(y + 1)),
     ),
   );
-  const sensitivity = [Math.max(5, Math.round(p.lookback * 0.8)), Math.min(200, Math.round(p.lookback * 1.2))]
+  const sensitivity = (p.signal === "annual_winner" ? [] : [Math.max(5, Math.round(p.lookback * 0.8)), Math.min(200, Math.round(p.lookback * 1.2))])
     .filter((n) => n !== p.lookback)
     .map((lookback) => ({
       lookback,

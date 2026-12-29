@@ -1,5 +1,5 @@
 import { combine, empty, fees, model, total, type Costs } from "./cost.ts";
-import { symbols, engine, methodology, specification, type Plan, type Metrics } from "./spec.ts";
+import { symbols, engine, calendarEngine, methodology, specification, type Plan, type Metrics } from "./spec.ts";
 export type Bar = {
   d: string;
   spx: number;
@@ -33,6 +33,15 @@ type Trade = {
 type Lot = { fill: Execution; index: number; reason: string };
 export function score(bars: Bar[], i: number, s: string, p: Plan) {
   const close = (j: number) => bars[j].quotes[s][3];
+  if (p.signal === "annual_winner") {
+    const year = Number(bars[i].d.slice(0, 4));
+    let j = i - 1;
+    while (j >= 0 && Number(bars[j].d.slice(0, 4)) === year) j--;
+    if (j < 0 || Number(bars[j].d.slice(0, 4)) !== year - 1) throw Error("Missing previous year-end");
+    const end = close(i), beginning = close(j);
+    if (!Number.isFinite(end) || end <= 0 || !Number.isFinite(beginning) || beginning <= 0) throw Error("Invalid year-end price");
+    return end / beginning - 1;
+  }
   if (p.signal === "trend") {
     let sum = 0;
     for (let j = i - p.lookback + 1; j <= i; j++) sum += close(j);
@@ -55,8 +64,10 @@ export function statistics(curve: Point[]) {
 }
 export function simulate(plan: Plan, bars: Bar[], bps = model.bps) {
   const p = specification(plan);
-  const start = bars.findIndex((b) => b.d >= "2018-01-01");
-  if (start < p.lookback || bars.length <= start + 2 || bars.length > 2200 || bars.at(-1)!.d > "2024-12-31")
+  const annual = p.signal === "annual_winner";
+  // 2017 is the first available year-end; 2018 return can first be traded in 2019.
+  const start = annual ? bars.findIndex((b) => b.d >= "2019-01-01") - 1 : bars.findIndex((b) => b.d >= "2018-01-01");
+  if (start < (annual ? 1 : p.lookback) || bars.length <= start + 2 || bars.length > 2200 || bars.at(-1)!.d > "2024-12-31")
     throw Error("Invalid sample");
   const orders: Order[] = [],
     fills: Execution[] = [],
@@ -76,13 +87,13 @@ export function simulate(plan: Plan, bars: Bar[], bps = model.bps) {
       symbols.some((s) => !day.quotes[s] || day.quotes[s].some((x) => !Number.isFinite(x) || x <= 0))
     )
       throw Error("Missing market data");
-    // Size at the previous close. The next open can reject an order, never change its requested size.
-    if (i > start && (i - start - 1) % p.interval === 0) {
+    // Daily models use fixed prior-close share quantities; calendar model uses a cash-target order.
+    if (i > start && (annual ? day.d.slice(0,4) !== bars[i-1].d.slice(0,4) : (i - start - 1) % p.interval === 0)) {
       const prior = bars[i - 1],
         budget = equity(i - 1) / p.positions;
       const ranked = symbols
         .map((s) => ({ s, value: score(bars, i - 1, s, p) }))
-        .filter((x) => x.value > 0)
+        .filter((x) => annual || x.value > 0)
         .sort((a, b) => b.value - a.value || symbols.indexOf(a.s) - symbols.indexOf(b.s))
         .slice(0, p.positions)
         .map((x) => x.s);
@@ -91,7 +102,13 @@ export function simulate(plan: Plan, bars: Bar[], bps = model.bps) {
         const lot = book.get(s),
           side = lot ? "sell" : "buy",
           capacity = Math.floor(prior.quotes[s][4] * 0.001);
-        const qty = lot ? lot.fill.qty : Math.min(capacity, Math.floor(budget / prior.quotes[s][3]));
+        const price = day.quotes[s][0];
+        let qty = lot ? lot.fill.qty : Math.min(capacity, Math.floor(budget / (annual ? price : prior.quotes[s][3])));
+        if (annual && !lot) {
+          // Cash-target market order, with fee-aware whole-share sizing at execution.
+          qty = Math.min(qty, Math.floor(cash / price));
+          while (qty > 0 && price * qty + total(fees("buy", [{price, qty}], bps)) > cash) qty--;
+        }
         const reason = lot ? "Left selection" : p.signal + " rank " + (ranked.indexOf(s) + 1);
         const order: Order = {
           id: orders.length + 1,
@@ -104,8 +121,7 @@ export function simulate(plan: Plan, bars: Bar[], bps = model.bps) {
         };
         orders.push(order);
         if (qty <= 0 || qty > capacity || (!lot && book.size >= p.positions)) continue;
-        const price = day.quotes[s][0],
-          charges = fees(side, [{ price, qty }], bps);
+        const charges = fees(side, [{ price, qty }], bps);
         const next = cash + (lot ? 1 : -1) * price * qty - total(charges);
         if (next < 0) continue;
         cash = next;
@@ -160,7 +176,7 @@ export function simulate(plan: Plan, bars: Bar[], bps = model.bps) {
       trades,
       costs,
       model: { ...model, bps },
-      engine,
+      engine: annual ? calendarEngine : engine,
       methodology,
       spec: p,
       rejected: orders.filter((o) => o.status === "rejected").length,

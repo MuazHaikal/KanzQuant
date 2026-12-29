@@ -32,7 +32,7 @@ export default async function Strategy({ params }: { params: Promise<{ id: strin
   const { report: r, metrics: m, robustness: v } = row;
   if (!m) notFound();
   const { curve, spec: s, model } = r;
-  const years = [...new Set(curve.map((p) => p.date.slice(0, 4)))];
+  const years = [...new Set(curve.map((p) => p.date.slice(0, 4)))].filter(y => s.signal !== "annual_winner" || y !== curve[0].date.slice(0,4));
   const annual = years.map((year) => {
     const first = curve[Math.max(0, curve.findIndex((p) => p.date.startsWith(year)) - 1)];
     const last = curve.filter((p) => p.date.startsWith(year)).at(-1)!;
@@ -60,14 +60,14 @@ export default async function Strategy({ params }: { params: Promise<{ id: strin
       </section>
       <section><h2>Strategy rules</h2>
         <table className="kq-pairs"><tbody>{[
-          ["Signal",s.signal],["Lookback",s.lookback+" sessions"],["Selection","Top "+s.positions+" positive scores"],["Review","Every "+s.interval+" sessions"],
+          ["Signal",s.signal],["Lookback",s.signal==="annual_winner"?"Previous calendar year":s.lookback+" sessions"],["Selection","Top "+s.positions+(s.signal==="annual_winner"?" prior-year returns":" positive scores")],["Review",s.signal==="annual_winner"?"First trading session of year":"Every "+s.interval+" sessions"],
           ["New positions","1/"+s.positions+" of equity"],["Execution","Next open · whole shares"],["Exit","Outside selection"],["Initial capital","USD "+s.capital.toLocaleString("en-US")]
         ].map(([k,val])=><tr key={k}><th>{k}</th><td>{val}</td></tr>)}</tbody></table>
       </section>
       <section><div className="kq-line"><h2>Validation · 2022–24</h2><span>{v.eligible ? "Eligible" : "Unranked"}</span></div>
         <MetricsRow m={v.test}/>
         <table><thead><tr><th>Scenario</th><th>CAGR</th></tr></thead><tbody>
-          {[...v.sensitivity,{lookback:s.lookback,cagr:v.test.cagr}].sort((a,b)=>a.lookback-b.lookback).map(a=><tr key={a.lookback}><td>{a.lookback}-day {s.signal}</td><td>{pct(a.cagr)}</td></tr>)}
+          {[...v.sensitivity,{lookback:s.lookback,cagr:v.test.cagr}].sort((a,b)=>a.lookback-b.lookback).map(a=><tr key={a.lookback}><td>{s.signal==="annual_winner"?"Calendar-year winner":a.lookback+"-day "+s.signal}</td><td>{pct(a.cagr)}</td></tr>)}
           <tr><td>Double slippage</td><td>{pct(v.stress.cagr)}</td></tr>
         </tbody></table>
       </section>
@@ -80,3 +80,4 @@ export default async function Strategy({ params }: { params: Promise<{ id: strin
     <Trades trades={r.trades} id={id}/>
   </article>;
 }
+

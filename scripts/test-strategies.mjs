@@ -168,3 +168,37 @@ test("automation clearance fails closed without an exact reviewed version", () =
   for (const raw of [undefined,"","{}", "invalid", JSON.stringify({...conf,digest:"bad"}),JSON.stringify({...conf,reviewReference:" "}),JSON.stringify({...conf,engine:"other"})]) assert.equal(clearance(raw),null);
   assert.equal(clearance(JSON.stringify(conf)).digest,conf.digest);
 });
+
+test("calendar-year winner: exact completed-year returns, next-open orders and fixed annual cadence", () => {
+  const annual = interpret("previous year winner top 1");
+  assert.deepEqual(annual, {signal:"annual_winner",lookback:252,positions:1,interval:252});
+  assert.equal(interpret("annual winner top 3").positions,3);
+  assert.equal(interpret("previous calendar year winner top 5").positions,5);
+  for(const p of [{...annual,interval:63},{...annual,lookback:200},{...plan,lookback:252}]) assert.throws(()=>validate(p));
+  // All invented prices. Winner is AAPL in 2018, AMZN in 2019; 2020 all lose.
+  const f=structuredClone(bars);
+  const end = {2017:100,2018:200,2019:100,2020:80,2021:100,2022:110,2023:120,2024:130};
+  for(const b of f) {
+    const y=+b.d.slice(0,4);
+    for(const s of symbols) {
+      const p=s==="AAPL" ? end[y] : s==="AMZN" ? (y===2017?100:y===2018?120:y===2019?240:y===2020?180:200) : 100;
+      b.quotes[s]=[p,p+1,p-1,p,1e6];
+    }
+  }
+  const a=simulate(annual,f);
+  assert.equal(a.report.engine,"calendar-1.0");
+  assert.equal(a.report.curve[0].date,f.filter(b=>b.d.startsWith("2018")).at(-1).d);
+  assert.equal(a.ledger.orders[0].ticker,"AAPL");
+  assert.equal(a.ledger.orders[0].signal,a.report.curve[0].date);
+  assert.equal(a.ledger.fills[0].time.slice(0,10),f.find(b=>b.d.startsWith("2019")).d);
+  const second=a.ledger.orders.find(o=>o.side==="buy"&&o.signal.startsWith("2019"));
+  assert.equal(second.ticker,"AMZN");
+  for(const o of a.ledger.orders) assert.equal(o.signal,f.filter(b=>b.d.startsWith(o.signal.slice(0,4))).at(-1).d);
+  for(const fill of a.ledger.fills) assert.ok(fill.cash>=0&&Number.isInteger(fill.qty));
+  const truncated=simulate(annual,f.slice(0,-200));
+  assert.deepEqual(truncated.report.curve,a.report.curve.slice(0,-200));
+  const v=evaluate(annual,f,a.report);
+  assert.equal(v.sensitivity.length,0);
+  assert.equal(qualification(v).qualifies,false);
+  assert.equal(a.report.spec.name,"Previous-year winner · Top 1");
+});
