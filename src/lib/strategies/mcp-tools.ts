@@ -8,6 +8,8 @@ function tool(name: string, title: string, description: string, inputSchema: obj
 }
 export const researchTools = [
   tool("research_scope", "Research scope", "Get actual backtesting limits before proposing a strategy.", schema(), true),
+  tool("list_published_strategies", "List published strategies", "List approved published strategies and catalogue availability. Returns no private strategy code or unapproved research.", schema(), true),
+  tool("subscription_status", "Subscription status", "Verify Google-linked customer Stripe sandbox subscription status. Test payments never unlock live paid execution.", schema(), true),
   tool("strategy_catalogue", "Published strategy catalogue", "Read public leaderboard availability and permitted historical research scope. No strategy code, selection rules, trading, or commercial reuse.", schema(), true),
   tool("strategy_access", "KanzQuant subscription access", "Check whether this Google-linked research workspace has an active Stripe sandbox subscription. Test subscriptions never authorize paid strategy execution.", schema(), true),
   tool("reuse_strategy", "Request protected strategy reuse", "Check a request for paid reuse. Fail closed: commercial strategy execution is not launched, even for test subscribers. No broker action.", schema({ source: id }, ["source"]), true),

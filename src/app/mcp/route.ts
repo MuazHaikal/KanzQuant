@@ -30,7 +30,7 @@ export async function POST(req: Request) {
     if (message.method === "initialize") {
       const requested = message.params?.protocolVersion;
       const protocolVersion = ["2025-06-18", "2025-11-25"].includes(requested) ? requested : "2025-11-25";
-      return reply(id, { protocolVersion, capabilities: { tools: {} }, serverInfo: { name: "KanzQuant", version: "1.0.0" },
+      return reply(id, { protocolVersion, capabilities: { tools: {} }, serverInfo: { name: "KanzQuant", version: "1.1.0" },
         instructions: "Use research_scope first. Submit supported rules only, then retrieve verified results. No automatic publication or trading. Research permissions require OAuth." });
     }
     if (message.method === "ping") return reply(id, {});
@@ -43,8 +43,8 @@ export async function POST(req: Request) {
     const owner = profile.id as string, name = message.params?.name, a = message.params?.arguments ?? {};
     if (typeof a !== "object" || Array.isArray(a)) return fault(id, -32602, "Invalid arguments");
     if (name === "research_scope") return output(id, scopeResult);
-    if (name === "strategy_catalogue") return output(id, await publicCatalogue());
-    if (name === "strategy_access") return output(id, await strategySubscription(owner));
+    if (name === "strategy_catalogue" || name === "list_published_strategies") return output(id, await publicCatalogue());
+    if (name === "strategy_access" || name === "subscription_status") return output(id, await strategySubscription(owner));
     if (name === "reuse_strategy") {
       const access = await strategySubscription(owner);
       return output(id, {
