@@ -385,3 +385,8 @@
 
 .kq-publication-optin { display:flex; align-items:center; gap:6px; font-size:0.8rem; cursor:pointer; }
 .kqs .kq-publication-optin input { width:auto; flex:none; margin:0; padding:0; }
+
+.kq-paper-form { display:grid; gap:8px; max-width:320px; margin:12px 0; }
+.kq-paper-form label { display:flex; align-items:center; gap:8px; justify-content:flex-start; }
+.kq-paper-form input[type=checkbox] {width:auto; flex:none;}
+.kq-paper-form button {justify-self:start;}

@@ -24,6 +24,7 @@ export default async function KanzQuantAccess({ searchParams }: { searchParams: 
     {status === "signin-failed" && <p role="alert">Google sign-in could not be completed. Please try again.</p>}
     {status === "billing-unavailable" && <p role="alert">Test billing is unavailable. Please try again later.</p>}
     {owner ? <>
+      <p><Link href="/strategies/auto">Try free paper automation demo</Link></p>
       <p role="status">You're signed in. Your KanzQuant customer account is ready.</p>
       {testAccess && <p role="status">Stripe test subscription verified. Your ChatGPT connection can now verify this account, but paid strategy reuse remains unavailable.</p>}
       {status === "processing" && !testAccess && <p role="status">Test payment recorded. Awaiting signed Stripe webhook confirmation; refresh to check.</p>}
