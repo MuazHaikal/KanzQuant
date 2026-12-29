@@ -2,7 +2,8 @@ import { after } from "next/server";
 import { challengeHeader, digest, issuer, noStore } from "@/lib/strategies/mcp-auth";
 import { researchTools, scopeResult, researchResultStatus } from "@/lib/strategies/mcp-tools";
 import { db, enqueue, history, loadReport, uuid } from "@/lib/strategies/store";
-import { guard, Invalid, validate } from "@/lib/strategies/spec";
+import { annualPaperArguments, annualPaperReplay } from "@/lib/strategies/annual-paper";
+import { dataset, guard, Invalid, validate } from "@/lib/strategies/spec";
 import { work } from "@/lib/strategies/worker";
 import { strategySubscription, publicCatalogue } from "@/lib/strategies/mcp-subscription";
 export const maxDuration = 60;
@@ -30,8 +31,8 @@ export async function POST(req: Request) {
     if (message.method === "initialize") {
       const requested = message.params?.protocolVersion;
       const protocolVersion = ["2025-06-18", "2025-11-25"].includes(requested) ? requested : "2025-11-25";
-      return reply(id, { protocolVersion, capabilities: { tools: {} }, serverInfo: { name: "KanzQuant", version: "1.1.0" },
-        instructions: "Use research_scope first. Submit supported rules only, then retrieve verified results. Automatic historical summary publication requires explicit contributor opt-in and verified clearance; no trading. Research permissions require OAuth." });
+      return reply(id, { protocolVersion, capabilities: { tools: {} }, serverInfo: { name: "KanzQuant", version: "1.2.0" },
+        instructions: "Use research_scope first. Submit supported rules only, then retrieve verified results. Automatic historical summary publication requires explicit contributor opt-in and verified clearance; historical paper replay is research only; no trading. Research permissions require OAuth." });
     }
     if (message.method === "ping") return reply(id, {});
     if (message.method === "tools/list") return reply(id, { tools: researchTools });
@@ -54,6 +55,18 @@ export async function POST(req: Request) {
           ? "Test subscription verified. This strategy has not been commercially cleared for execution."
           : "A verified customer subscription is required. No live purchases are enabled.",
       }, true);
+    }
+    if (name === "paper_replay_annual") {
+      annualPaperArguments(a);
+      const [row] = await db()`with boundaries as (
+        select value as bar,
+        row_number() over (partition by left(value->>'d',4) order by value->>'d') as first_row,
+        row_number() over (partition by left(value->>'d',4) order by value->>'d' desc) as last_row
+        from strategy.datasets d cross join lateral jsonb_array_elements(d.bars)
+        where d.id=${dataset}
+      ) select jsonb_agg(bar order by bar->>'d') as bars from boundaries where first_row=1 or last_row=1`;
+      if (!Array.isArray(row?.bars)) throw new Invalid("Historical dataset unavailable.");
+      return output(id, annualPaperReplay(row.bars, a));
     }
     if (name === "research_history") {
       const jobs = await history(owner);

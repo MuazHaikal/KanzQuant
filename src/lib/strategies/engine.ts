@@ -62,8 +62,9 @@ export function statistics(curve: Point[]) {
     sharpe: sd > 1e-12 ? (mean / sd) * Math.sqrt(252) : null,
   };
 }
-export function simulate(plan: Plan, bars: Bar[], bps = model.bps) {
-  const p = specification(plan);
+export function simulate(plan: Plan, bars: Bar[], bps = model.bps, capital = 10000) {
+  if (!Number.isInteger(capital) || capital < 100 || capital > 100000) throw Error("Invalid virtual capital");
+  const p = { ...specification(plan), capital };
   const annual = p.signal === "annual_winner";
   // 2017 is the first available year-end; 2018 return can first be traded in 2019.
   const start = annual ? bars.findIndex((b) => b.d >= "2019-01-01") - 1 : bars.findIndex((b) => b.d >= "2018-01-01");

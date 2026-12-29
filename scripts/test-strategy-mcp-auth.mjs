@@ -25,8 +25,9 @@ test("discovery and tool descriptors restrict access to research", () => {
   assert.equal(serverMetadata().issuer,resourceMetadata().authorization_servers[0]);
   assert.equal(resourceMetadata().resource,resource);
   assert.equal(serverMetadata().authorization_response_iss_parameter_supported,true);
-  assert.deepEqual(researchTools.map(t=>t.name),["research_scope","list_published_strategies","subscription_status","strategy_catalogue","strategy_access","reuse_strategy","research_history","submit_strategy","strategy_result"]);
+  assert.deepEqual(researchTools.map(t=>t.name),["research_scope","list_published_strategies","subscription_status","strategy_catalogue","strategy_access","reuse_strategy","paper_replay_annual","research_history","submit_strategy","strategy_result"]);
   for(const t of researchTools) assert.deepEqual(t.securitySchemes,[{type:"oauth2",scopes:["research"]}]);
+  assert.equal(researchTools.find(t=>t.name==="paper_replay_annual").annotations.readOnlyHint,true);
   const submit = researchTools.find(t=>t.name==="submit_strategy");
   assert.equal(submit.annotations.readOnlyHint,false);
   assert.equal(submit.inputSchema.properties.publishIfQualified.type,"boolean");

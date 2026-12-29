@@ -202,3 +202,21 @@ test("calendar-year winner: exact completed-year returns, next-open orders and f
   assert.equal(qualification(v).qualifies,false);
   assert.equal(a.report.spec.name,"Previous-year winner · Top 1");
 });
+
+import { annualPaperReplay, annualPaperArguments } from "../src/lib/strategies/annual-paper.ts";
+test("annual paper replay preserves annual end equity and fees with sparse bars", () => {
+  const sparse = bars.filter((b,i) => i===0 || i===bars.length-1 || b.d.slice(0,4)!==bars[i-1].d.slice(0,4) || b.d.slice(0,4)!==bars[i+1].d.slice(0,4));
+  for (const capital of [100,1000,10000,100000]) for (const positions of [1,3,5]) {
+    const full = simulate({signal:"annual_winner",lookback:252,interval:252,positions},bars,model.bps,capital);
+    const replay=annualPaperReplay(sparse,{capitalUsd:capital,positions});
+    assert.equal(replay.finalEquityUsd, Math.round(full.report.curve.at(-1).net * 100)/100);
+    assert.equal(replay.costsUsd, Math.round(total(full.report.costs)*100)/100);
+    assert.deepEqual(replay.yearEnds.map(p=>p.equityUsd), full.report.curve.filter((p,i,a)=>i===a.length-1 || p.date.slice(0,4)!==a[i+1].date.slice(0,4)).map(p=>Math.round(p.net*100)/100));
+    assert.equal(replay.simulatedFills, full.ledger.fills.length);
+    assert.equal("sharpe" in replay, false);
+  }
+  assert.throws(()=>annualPaperArguments({capitalUsd:0}));
+  assert.throws(()=>annualPaperArguments({positions:6}));
+  assert.throws(()=>annualPaperArguments({broker:"live"}));
+  assert.throws(()=>annualPaperReplay(sparse.slice(1),{}));
+});
