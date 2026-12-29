@@ -53,7 +53,12 @@ export function Workspace() {
     [inbox, setInbox] = useState<Inbox>();
   const [connection, setConnection] = useState("");
   const [notice, setNotice] = useState("");
-  const [publishIfQualified, setPublishIfQualified] = useState(false);
+  const [publicationProfile, setPublicationProfile] = useState<string | null>(null);
+  const [publicationPreference, setPublicationPreference] = useState<boolean | null>(null);
+  function savePublicationPreference(profile: string | null, enabled: boolean) {
+    setPublicationPreference(enabled);
+    if (profile) try { localStorage.setItem("kq-publication-v1:" + profile, enabled ? "yes" : "no"); } catch { /* Session preference still works. */ }
+  }
   async function copyServer() {
     try { await navigator.clipboard.writeText(serverUrl); setNotice("Server URL copied. Paste it in ChatGPT."); }
     catch { setNotice("Copy the server URL shown above."); }
@@ -78,6 +83,11 @@ export function Workspace() {
         setPaired(Boolean(result.paired));
         setInbox(result.inbox);
         setConnection("");
+        const profile = typeof result.publicationProfile === "string" ? result.publicationProfile : null;
+        setPublicationProfile(profile);
+        let preference: string | null = null;
+        if (profile) try { preference = localStorage.getItem("kq-publication-v1:" + profile); } catch { /* Storage unavailable. */ }
+        setPublicationPreference(preference === "yes" ? true : preference === "no" ? false : null);
       }
     } catch {
       setConnection("Connection interrupted. Session updates will retry.");
@@ -119,7 +129,6 @@ export function Workspace() {
     setError("");
     setDraft(undefined);
     setPrompt("");
-    setPublishIfQualified(false);
     composer.current?.focus();
   }
   async function run(action: string, id?: string) {
@@ -132,6 +141,9 @@ export function Workspace() {
           setDraft(await propose(prompt, last?.plan));
           return;
         }
+        const publishIfQualified = publicationPreference ?? window.confirm(
+          "Include qualifying anonymous performance summaries in the KanzQuant leaderboard for future backtests in this browser? Rules, prompts and trades stay private. Choose Cancel to keep future research private."
+        );
         const data = await api({
           action: provider === "MCP" ? "route" : action,
           id: crypto.randomUUID(),
@@ -140,11 +152,12 @@ export function Workspace() {
           prompt,
           plan: draft,
           publishIfQualified,
+          publicationProfile,
         });
+        savePublicationPreference(data.publicationProfile ?? publicationProfile, publishIfQualified);
         setSelected(data.session);
         setPrompt("");
         setDraft(undefined);
-        setPublishIfQualified(false);
       } else {
         const data = await api({ action, id });
         if (action === "issue" || action === "revoke") {
@@ -246,6 +259,12 @@ export function Workspace() {
               <code>node scripts/strategy-client.mjs --openai-next</code>.
             </p>
 
+          <h2>Leaderboard sharing</h2>
+          <div className="kq-tools">
+            <button type="button" disabled={busy || !publicationProfile} aria-pressed={publicationPreference === true} onClick={() => savePublicationPreference(publicationProfile, true)}>Automatic</button>
+            <button type="button" disabled={busy || !publicationProfile} aria-pressed={publicationPreference === false} onClick={() => savePublicationPreference(publicationProfile, false)}>Private</button>
+          </div>
+          <p>Only qualified anonymous performance summaries are shared. This preference applies to future browser submissions.</p>
           <h2>Backtest assumptions</h2>
           <table className="kq-pairs"><tbody>{[["Period","2018–24"],["Universe","US 10 · retrospective"],["Initial capital","$10,000"],["Direction","Long only"],["Fees","Moomoo MY"],["Slippage","5 bps per side"],["Returns","Price only"],["Daily limit","8 runs"],["History","180-day browser cookie"]].map(([k,v])=><tr key={k}><th>{k}</th><td>{v}</td></tr>)}</tbody></table>
         </section> : <>
@@ -311,16 +330,9 @@ export function Workspace() {
                         <button disabled={busy} onClick={() => run("withdraw", j.id)}>
                           {j.review === "approved" ? "Published" : j.validation && qualification({test:j.validation,trades:j.validation_trades ?? 0}).qualifies ? "Pending clearance" : "Not qualified"} · Withdraw
                         </button>
-                      ) : (
-                        <>
-                          <p>
-                            Only qualified anonymous performance summaries can be published. Rules and trades stay private.
-                          </p>
-                          <button disabled={busy} onClick={() => run("consent", j.id)}>
-                            Allow publication if qualified
-                          </button>
-                        </>
-                      )}
+                      ) : j.validation && qualification({test:j.validation,trades:j.validation_trades ?? 0}).qualifies ? (
+                        <button disabled={busy} onClick={() => run("consent", j.id)}>Publish summary</button>
+                      ) : null}
                     </div>
 
                 </div>
@@ -390,13 +402,10 @@ export function Workspace() {
             </p>
           )}
           <div className="kq-line">
-            <label className="kq-publication-optin"><input type="checkbox" checked={publishIfQualified} disabled={busy} onChange={e=>setPublishIfQualified(e.target.checked)}/> Automatically publish anonymous summary if qualified</label>
-          </div>
-          <div className="kq-line">
             <button type="button" disabled={busy} onClick={() => {router.push("/strategies/settings"); setError("");}}>
               {provider === "Rules" ? (paired ? "AI connected" : "Connect AI") : provider === "MCP" ? "External AI" : provider}
             </button>
-            <button aria-label={provider === "Rules" ? "Backtest" : undefined} className="kq-send" disabled={!prompt.trim() || busy || running || thread.length >= 6}>
+            <button aria-label={provider === "Rules" ? "Backtest" : undefined} className="kq-send" disabled={!jobs || !prompt.trim() || busy || running || thread.length >= 6}>
               {busy
                 ? "Working…"
                 : draft

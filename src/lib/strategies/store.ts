@@ -31,7 +31,7 @@ export async function enqueue(
   prompt: string,
   provider: string,
   plan: Plan,
-  publishIfQualified = false,
+  publishIfQualified?: boolean,
 ) {
   const spec = specification(plan);
   const sql = db();
@@ -41,8 +41,8 @@ export async function enqueue(
     sql`insert into strategy.owners(id) select ${owner} where (select count(*) from strategy.owners where created>now()-interval '24 hours')<200 on conflict do nothing`,
     sql`insert into strategy.jobs (id,owner,session,prompt,provider,plan,spec,dataset,family,status,events,review,consent_at)
  select ${id},${owner},${session},${prompt},${provider},${JSON.stringify(plan)}::jsonb,${JSON.stringify(spec)}::jsonb,${dataset},${plan.signal + ":" + plan.interval},'queued',jsonb_build_array('Validated '||${spec.name}::text||' · queued'),
- case when ${publishIfQualified} or exists(select from strategy.owners where id=${owner} and inbox->>'id'=${id} and inbox->>'session'=${session} and inbox->>'prompt'=${prompt} and inbox->'publishIfQualified'='true'::jsonb) then 'requested' end,
- case when ${publishIfQualified} or exists(select from strategy.owners where id=${owner} and inbox->>'id'=${id} and inbox->>'session'=${session} and inbox->>'prompt'=${prompt} and inbox->'publishIfQualified'='true'::jsonb) then now() end
+ case when coalesce(${publishIfQualified ?? null}::boolean, (select inbox->'publishIfQualified'='true'::jsonb from strategy.owners where id=${owner} and inbox->>'id'=${id} and inbox->>'session'=${session} and inbox->>'prompt'=${prompt}), false) then 'requested' end,
+ case when coalesce(${publishIfQualified ?? null}::boolean, (select inbox->'publishIfQualified'='true'::jsonb from strategy.owners where id=${owner} and inbox->>'id'=${id} and inbox->>'session'=${session} and inbox->>'prompt'=${prompt}), false) then now() end
  where pg_total_relation_size('strategy.jobs') < 33554432 and exists(select from strategy.owners where id=${owner}) and (select count(*) from strategy.jobs where created>now()-interval '24 hours')<80
  and (select count(*) from strategy.jobs where owner=${owner} and created>now()-interval '24 hours')<8
  and (select count(*) from strategy.jobs where owner=${owner} and session=${session})<6

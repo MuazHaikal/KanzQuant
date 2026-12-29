@@ -18,7 +18,7 @@ export async function GET(req: NextRequest) {
   const allowed = [...params].filter(([key]) => fields.includes(key));
   allowed.push(["consent_nonce", consent.nonce]);
   const inputs = allowed.map(([k, v]) => '<input type="hidden" name="' + esc(k) + '" value="' + esc(v) + '">').join("");
-  const result = new NextResponse('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Connect ChatGPT | KanzQuant</title><style>body{font:15px system-ui;margin:0;background:#eef1f4;color:#172334}main{max-width:430px;margin:12vh auto;padding:24px}h1{font-size:22px}p{line-height:1.6}button{font:inherit;background:#172334;color:white;border:0;border-radius:8px;padding:12px 18px;cursor:pointer}a{color:#245cc9}</style><main><strong>KanzQuant</strong><h1>Connect ChatGPT</h1><p>Allow ChatGPT to use your signed-in KanzQuant customer workspace when available, or a separate anonymous research workspace otherwise. No test subscription unlocks commercial strategy execution. Your research remains private unless you separately consent to publication.</p><p>This connection lasts 24 hours and replaces any existing agent connection. You can revoke it in Strategy Settings. No broker access, orders, or live payments are enabled.</p><form method="post" action="/api/strategies/oauth/authorize">' + inputs + '<button name="decision" value="allow">Connect ChatGPT</button> <button name="decision" value="deny">Cancel</button></form></main></html>', { headers });
+  const result = new NextResponse('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Connect ChatGPT | KanzQuant</title><style>body{font:15px system-ui;margin:0;background:#eef1f4;color:#172334}main{max-width:430px;margin:12vh auto;padding:24px}h1{font-size:22px}p{line-height:1.6}button{font:inherit;background:#172334;color:white;border:0;border-radius:8px;padding:12px 18px;cursor:pointer}a{color:#245cc9}</style><main><strong>KanzQuant</strong><h1>Connect ChatGPT</h1><p>Allow ChatGPT to use your signed-in KanzQuant customer workspace when available, or a separate anonymous research workspace otherwise. No test subscription unlocks commercial strategy execution. Connecting enables automatic anonymous leaderboard summaries for qualifying future backtests; prompts, rules and trades stay private. Choose Connect privately to keep research private.</p><p>This connection lasts 24 hours and replaces any existing agent connection. You can revoke it in Strategy Settings. No broker access, orders, or live payments are enabled.</p><form method="post" action="/api/strategies/oauth/authorize">' + inputs + '<button name="decision" value="allow">Connect ChatGPT</button> <button name="decision" value="allow-private">Connect privately</button> <button name="decision" value="deny">Cancel</button></form></main></html>', { headers });
   result.cookies.set(consentCookie, consent.cookie, { httpOnly: true, secure: true, sameSite: "lax", path: "/", maxAge: 600 });
   return result;
 }
@@ -39,14 +39,14 @@ export async function POST(req: NextRequest) {
     result.cookies.set(consentCookie, "", { httpOnly: true, secure: true, sameSite: "lax", path: "/", maxAge: 0 });
     return result;
   }
-  if (params.get("decision") !== "allow") return error("Consent required.");
+  if (!["allow","allow-private"].includes(params.get("decision") ?? "")) return error("Consent required.");
   try {
     // Bind ChatGPT to the recoverable Google account whenever the visitor is signed in.
     // Legacy anonymous research remains separate and never inherits a paid subscription.
     const customer = await customerSessionOwner(req.cookies.get(googleCustomerCookie)?.value);
     const existing = customer ?? ownerOf(req.cookies.get(cookieName)?.value);
     const secret = token(), owner = existing ?? hash(secret);
-    const code = issueCode(a.challenge);
+    const code = issueCode(a.challenge, params.get("decision") === "allow");
     const [saved] = await db()`insert into strategy.owners(id,agent_hash,agent_until) select ${owner},${digest(code)},now()+interval '5 minutes' where exists(select from strategy.owners where id=${owner}) or (select count(*) from strategy.owners where created>now()-interval '24 hours')<200 on conflict(id) do update set agent_hash=excluded.agent_hash,agent_until=excluded.agent_until,inbox=null returning id`;
     if (!saved) return error("Workspace limit reached.", 429);
     target.searchParams.set("code", code);

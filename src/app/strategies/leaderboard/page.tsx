@@ -11,7 +11,6 @@ export default async function Strategies() {
         <PageHeader title="Leaderboard" updatedAt={rows?.map(r=>r.finished).sort().at(-1)} />
         <div className="kq-tools"><Link href="/strategies/auto">KanzQuant Auto</Link><Link className="kq-quiet" href="/strategies#new">New research</Link></div>
       </div>
-      <p>Historical validation · Sharpe above 1.0 · 30 closed trades minimum · <Link href="/strategies/methodology">Methodology</Link></p>
       {rows ? (
         <Leaderboard rows={rows} />
       ) : (

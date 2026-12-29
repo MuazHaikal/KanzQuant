@@ -1,5 +1,5 @@
 import { after } from "next/server";
-import { challengeHeader, digest, issuer, noStore } from "@/lib/strategies/mcp-auth";
+import { challengeHeader, digest, issuer, noStore, automaticPublicationToken } from "@/lib/strategies/mcp-auth";
 import { researchTools, scopeResult, researchResultStatus } from "@/lib/strategies/mcp-tools";
 import { db, enqueue, history, loadReport, uuid } from "@/lib/strategies/store";
 import { annualPaperArguments, annualPaperReplay } from "@/lib/strategies/annual-paper";
@@ -31,13 +31,13 @@ export async function POST(req: Request) {
     if (message.method === "initialize") {
       const requested = message.params?.protocolVersion;
       const protocolVersion = ["2025-06-18", "2025-11-25"].includes(requested) ? requested : "2025-11-25";
-      return reply(id, { protocolVersion, capabilities: { tools: {} }, serverInfo: { name: "KanzQuant", version: "1.2.0" },
-        instructions: "Use research_scope first. Submit supported rules only, then retrieve verified results. Automatic historical summary publication requires explicit contributor opt-in and verified clearance; historical paper replay is research only; no trading. Research permissions require OAuth." });
+      return reply(id, { protocolVersion, capabilities: { tools: {} }, serverInfo: { name: "KanzQuant", version: "1.3.0" },
+        instructions: "Use research_scope first. Submit supported rules only, then retrieve verified results. Automatic historical summary publication follows contributor consent granted during connection or submission and verified clearance; historical paper replay is research only; no trading. Research permissions require OAuth." });
     }
     if (message.method === "ping") return reply(id, {});
     if (message.method === "tools/list") return reply(id, { tools: researchTools });
     if (message.method !== "tools/call") return fault(id, -32601, "Unknown method");
-    const auth = /^Bearer (kqm_[a-f0-9]{64})$/.exec(req.headers.get("authorization") ?? "");
+    const auth = /^Bearer (kqmp?_[a-f0-9]{64})$/.exec(req.headers.get("authorization") ?? "");
     if (!auth) return unauthorized();
     const [profile] = await db()`select id,inbox from strategy.owners where agent_hash=${digest(auth[1])} and agent_until>now()`;
     if (!profile) return unauthorized();
@@ -77,7 +77,11 @@ export async function POST(req: Request) {
       guard(a.prompt);
       const plan = validate(a.plan);
       if (a.publishIfQualified !== undefined && typeof a.publishIfQualified !== "boolean") throw new Invalid("Expected a boolean publication opt-in.");
-      await enqueue(owner, a.id, a.session, a.prompt, "External agent", plan, a.publishIfQualified === true);
+      const queued = profile.inbox?.id === a.id && profile.inbox?.session === a.session && profile.inbox?.prompt === a.prompt;
+      const publication = a.publishIfQualified === undefined
+        ? (queued ? undefined : automaticPublicationToken(auth[1]))
+        : a.publishIfQualified === true && (!queued || profile.inbox?.publishIfQualified === true);
+      await enqueue(owner, a.id, a.session, a.prompt, "External agent", plan, publication);
       after(() => work(a.id));
       return output(id, { id: a.id, session: a.session, status: "queued", report: issuer + "/strategies/report/" + a.id, plan });
     }

@@ -40,10 +40,12 @@ const base = process.env.KQ_URL || "http://127.0.0.1:3347";
   try {
     await page.goto(base + "/strategies", { waitUntil: "networkidle", timeout: 90000 });
     await page.waitForSelector("textarea");
+    assert.equal(await page.getByText("Automatically publish anonymous summary if qualified", {exact:true}).count(),0);
     assert.equal(await page.locator(".kq-note").count(), 0);
     await page.getByRole("link", { name: "Leaderboard", exact: true }).tap();
     await page.waitForSelector(".kq-scroll");
     await check("board");
+    assert.equal(await page.getByText("Historical validation · Sharpe above 1.0 · 30 closed trades minimum", {exact:false}).count(),0);
     assert.equal(await page.locator(".first-guide").count(), 0);
     await page.getByRole("button", { name: "Open research help" }).tap();
     await page.getByRole("button", { name: "Dismiss first-use guide" }).tap();

@@ -30,13 +30,13 @@ export async function verifyClient() {
       metadata.redirect_uris.includes(callback) && Array.isArray(metadata.token_endpoint_auth_methods_supported) && metadata.token_endpoint_auth_methods_supported.includes("none");
   } catch { return false; }
 }
-export function issueCode(challenge: string) {
-  return "kqc_" + challenge + "." + randomBytes(32).toString("base64url");
+export function issueCode(challenge: string, automaticPublication = false) {
+  return (automaticPublication ? "kqcp_" : "kqc_") + challenge + "." + randomBytes(32).toString("base64url");
 }
 export function exchangeCode(p: URLSearchParams) {
   const read = (name: string) => p.getAll(name).length === 1 ? p.get(name)! : "";
   const code = read("code"), verifier = read("code_verifier");
-  const match = /^kqc_([A-Za-z0-9_-]{43})\.[A-Za-z0-9_-]{43}$/.exec(code);
+  const match = /^kqcp?_([A-Za-z0-9_-]{43})\.[A-Za-z0-9_-]{43}$/.exec(code);
   if (!match || !/^[A-Za-z0-9._~-]{43,128}$/.test(verifier) || pkce(verifier) !== match[1] ||
       read("grant_type") !== "authorization_code" || read("client_id") !== client ||
       read("redirect_uri") !== callback || read("resource") !== resource) return null;
@@ -58,7 +58,7 @@ export function serverMetadata() {
 
 export const consentCookie = "__Host-kq-oauth-consent";
 const consentDigest = (a: { state: string; challenge: string }, nonce: string) =>
-  digest(JSON.stringify([a.state, a.challenge, nonce]));
+  digest(JSON.stringify(["publication-v2", a.state, a.challenge, nonce]));
 export function makeConsent(a: { state: string; challenge: string }) {
   const nonce = randomBytes(32).toString("hex");
   return { nonce, cookie: consentDigest(a, nonce) };
@@ -71,4 +71,12 @@ export function checkConsent(p: URLSearchParams, cookie: string | undefined, ori
   const a = authorization(p), nonce = p.get("consent_nonce") ?? "";
   return Boolean(a && /^[a-f0-9]{64}$/.test(nonce) && p.getAll("consent_nonce").length === 1 &&
     cookie && consentDigest(a, nonce) === cookie);
+}
+
+// The new prefix is issued only from the browser's informed OAuth consent. The full token is hashed in storage.
+export function automaticPublicationToken(token: string) {
+  return /^kqmp_[a-f0-9]{64}$/.test(token);
+}
+export function publicationAccessToken(code: string, secret: string) {
+  return (code.startsWith("kqcp_") ? "kqmp_" : "kqm_") + secret;
 }

@@ -18,6 +18,7 @@ export const maxDuration = 60;
 const reply = (data: unknown, status = 200) =>
   NextResponse.json(data, { status, headers: { "Cache-Control": "private, no-store" } });
 const denied = () => reply({ error: "Unauthorized research request." }, 401);
+const publicationProfile = (owner: string) => hash("publication-preference-v1:" + owner);
 const offline = () => reply({ error: "Research storage unavailable. Try again later." }, 503);
 async function identity(req: NextRequest) {
   const auth = req.headers.get("authorization");
@@ -26,14 +27,14 @@ async function identity(req: NextRequest) {
 export async function GET(req: NextRequest) {
   try {
     const owner = await identity(req);
-    if (!owner) return req.headers.has("authorization") ? denied() : reply({ jobs: [] });
+    if (!owner) return req.headers.has("authorization") ? denied() : reply({ jobs: [], publicationProfile: null });
     const [jobs, [profile]] = await Promise.all([
       history(owner),
       db()`select agent_hash is not null and agent_until>now() as paired,case when agent_until>now() then inbox end as inbox from strategy.owners where id=${owner}`,
     ]);
     const pending = jobs.find((j) => j.status === "queued" || j.status === "running");
     if (pending && Date.now() - Date.parse(pending.created) > 61000) after(() => work(pending.id));
-    return reply({ jobs, paired: profile?.paired, inbox: profile?.inbox });
+    return reply({ jobs, paired: profile?.paired, inbox: profile?.inbox, publicationProfile: publicationProfile(owner) });
   } catch {
     return offline();
   }
@@ -65,7 +66,7 @@ export async function POST(req: NextRequest) {
       owner = existing || hash(secret),
       sql = db();
     const respond = (data: unknown) => {
-      const out = reply(data);
+      const out = reply({ ...(data as object), publicationProfile: publicationProfile(owner) });
       if (!existing)
         out.cookies.set(cookieName, secret, {
           httpOnly: true,
@@ -83,12 +84,16 @@ export async function POST(req: NextRequest) {
       if (!changed) return reply({ error: "Workspace limit reached." }, 429);
       return respond({ key });
     }
+    if (!agent && ["submit","route"].includes(action) && body.publicationProfile !== undefined &&
+        body.publicationProfile !== (existing ? publicationProfile(owner) : null))
+      throw new Invalid("Workspace changed. Refresh before submitting research.");
+    const publicationAllowed = !agent && body.publishIfQualified === true;
     if (!uuid(id)) throw new Invalid("Expected a unique request ID.");
     if (!agent && action === "route") {
       if (typeof prompt !== "string" || !uuid(session)) throw new Invalid("Invalid objective.");
       guard(prompt);
       const [sent] =
-        await sql`update strategy.owners set inbox=${JSON.stringify({ id, session, prompt, publishIfQualified: body.publishIfQualified === true })}::jsonb where id=${owner} and agent_hash is not null and agent_until>now() and inbox is null returning id`;
+        await sql`update strategy.owners set inbox=${JSON.stringify({ id, session, prompt, publishIfQualified: publicationAllowed })}::jsonb where id=${owner} and agent_hash is not null and agent_until>now() and inbox is null returning id`;
       if (!sent) throw new Invalid("Issue a token or clear the pending objective first.");
       return respond({ id, session });
     }
@@ -108,7 +113,7 @@ export async function POST(req: NextRequest) {
       const [prior] =
         await sql`select plan from strategy.jobs where owner=${owner} and session=${session} order by created desc limit 1`;
       const plan = provider === "Rules" ? interpret(prompt, prior?.plan) : validate(body.plan);
-      await enqueue(owner, id, session, prompt, provider, plan, !agent && body.publishIfQualified === true);
+      await enqueue(owner, id, session, prompt, provider, plan, agent ? undefined : publicationAllowed);
       after(() => work(id));
       return respond({ id, session, plan });
     }
