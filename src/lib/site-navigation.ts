@@ -3,7 +3,7 @@ export const primaryNavigation = [
   { label: "Industry Overview", href: "/industry-overview" },
   { label: "Market Opportunity", href: "/market-opportunity" },
   { label: "Economic Moat", href: "/economic-moat" },
-  { label: "Strategies", href: "/strategies" },
+  { label: "Strategies", href: "/strategies/leaderboard" },
 ] as const;
 
 export const navigationGroups = [
@@ -31,5 +31,6 @@ export const navigationGroups = [
 ];
 
 export function isPrimaryActive(path: string, href: string) {
-  return path === href || path.startsWith(href + "/");
+  const section = href === "/strategies/leaderboard" ? "/strategies" : href;
+  return path === section || path.startsWith(section + "/");
 }
