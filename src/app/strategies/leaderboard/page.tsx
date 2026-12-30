@@ -44,14 +44,14 @@ export default async function Strategies() {
         <PageHeader title="Leaderboard" updatedAt={[...(rows??[]),...(mine??[])].map(r=>r.finished).sort().at(-1)} />
         <div className="kq-tools"><Link href="/strategies/auto">KanzQuant Auto</Link><Link className="kq-quiet" href="/strategies#new">New research</Link></div>
       </div>
-      {owner ? <section>
-        <h2>My qualifying strategies</h2>
-        {mine===null ? <p role="alert">Your research is temporarily unavailable.</p> : mine.length ? <Leaderboard rows={mine}/> : <p>No qualifying strategies in this workspace yet.</p>}
-      </section> : <p><Link href="/strategies/access">Sign in</Link> with your connected workspace to see your qualifying research.</p>}
       <section>
         <h2>Public leaderboard</h2>
         {rows ? <Leaderboard rows={rows}/> : <p role="alert">Published strategies are temporarily unavailable.</p>}
       </section>
+      {owner ? <section>
+        <h2>My qualifying strategies</h2>
+        {mine===null ? <p role="alert">Your research is temporarily unavailable.</p> : mine.length ? <Leaderboard rows={mine}/> : <p>No qualifying strategies in this workspace yet.</p>}
+      </section> : <p><Link href="/strategies/access">Sign in</Link> with your connected workspace to see your qualifying research.</p>}
     </>
   );
 }

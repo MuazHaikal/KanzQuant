@@ -47,7 +47,7 @@ export async function POST(req: NextRequest) {
     const existing = customer ?? ownerOf(req.cookies.get(cookieName)?.value);
     const secret = token(), owner = existing ?? hash(secret);
     const code = issueCode(a.challenge, params.get("decision") === "allow");
-    const [saved] = await db()`insert into strategy.owners(id,agent_hash,agent_until) select ${owner},${digest(code)},now()+interval '5 minutes' where exists(select from strategy.owners where id=${owner}) or (select count(*) from strategy.owners where created>now()-interval '24 hours')<200 on conflict(id) do update set agent_hash=excluded.agent_hash,agent_until=excluded.agent_until,inbox=null returning id`;
+    const [saved] = await db()`insert into strategy.owners(id,agent_hash,agent_until) select ${owner},${digest(code)},now()+interval '5 minutes' where exists(select from strategy.owners where id=${owner}) or (select count(*) from strategy.owners where created>now()-interval '24 hours')<200 on conflict(id) do update set agent_hash=excluded.agent_hash,agent_until=excluded.agent_until,inbox=null,aggregate_publication_default=false returning id`;
     if (!saved) return error("Workspace limit reached.", 429);
     target.searchParams.set("code", code);
     const result = NextResponse.redirect(target, { status: 303, headers: noStore });

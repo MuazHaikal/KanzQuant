@@ -1,7 +1,7 @@
 import { after } from "next/server";
 import { challengeHeader, digest, issuer, noStore, automaticPublicationToken } from "@/lib/strategies/mcp-auth";
 import { researchTools, scopeResult, researchResultStatus } from "@/lib/strategies/mcp-tools";
-import { db, enqueue, history, loadReport, uuid } from "@/lib/strategies/store";
+import { db, enqueue, history, loadReport, loadPublishedSummary, uuid } from "@/lib/strategies/store";
 import { annualPaperArguments, annualPaperReplay } from "@/lib/strategies/annual-paper";
 import { dataset, guard, Invalid, validate } from "@/lib/strategies/spec";
 import { work } from "@/lib/strategies/worker";
@@ -31,15 +31,15 @@ export async function POST(req: Request) {
     if (message.method === "initialize") {
       const requested = message.params?.protocolVersion;
       const protocolVersion = ["2025-06-18", "2025-11-25"].includes(requested) ? requested : "2025-11-25";
-      return reply(id, { protocolVersion, capabilities: { tools: {} }, serverInfo: { name: "KanzQuant", version: "1.3.0" },
-        instructions: "Use research_scope first. Submit supported rules only, then retrieve verified results. Automatic historical summary publication follows contributor consent granted during connection or submission and verified clearance; historical paper replay is research only; no trading. Research permissions require OAuth." });
+      return reply(id, { protocolVersion, capabilities: { tools: {} }, serverInfo: { name: "KanzQuant", version: "1.4.0" },
+        instructions: "Use research_scope first. Submit supported rules only, then retrieve verified results. Automatic historical summary publication follows contributor consent granted during connection or submission and quantitative qualification; historical paper replay is research only; no trading. Research permissions require OAuth." });
     }
     if (message.method === "ping") return reply(id, {});
     if (message.method === "tools/list") return reply(id, { tools: researchTools });
     if (message.method !== "tools/call") return fault(id, -32601, "Unknown method");
     const auth = /^Bearer (kqmp?_[a-f0-9]{64})$/.exec(req.headers.get("authorization") ?? "");
     if (!auth) return unauthorized();
-    const [profile] = await db()`select id,inbox from strategy.owners where agent_hash=${digest(auth[1])} and agent_until>now()`;
+    const [profile] = await db()`select id,inbox,aggregate_publication_default from strategy.owners where agent_hash=${digest(auth[1])} and agent_until>now()`;
     if (!profile) return unauthorized();
     const owner = profile.id as string, name = message.params?.name, a = message.params?.arguments ?? {};
     if (typeof a !== "object" || Array.isArray(a)) return fault(id, -32602, "Invalid arguments");
@@ -79,7 +79,7 @@ export async function POST(req: Request) {
       if (a.publishIfQualified !== undefined && typeof a.publishIfQualified !== "boolean") throw new Invalid("Expected a boolean publication opt-in.");
       const queued = profile.inbox?.id === a.id && profile.inbox?.session === a.session && profile.inbox?.prompt === a.prompt;
       const publication = a.publishIfQualified === undefined
-        ? (queued ? undefined : automaticPublicationToken(auth[1]))
+        ? (queued ? undefined : (automaticPublicationToken(auth[1]) || profile.aggregate_publication_default === true))
         : a.publishIfQualified === true && (!queued || profile.inbox?.publishIfQualified === true);
       await enqueue(owner, a.id, a.session, a.prompt, "External agent", plan, publication);
       after(() => work(a.id));
@@ -95,7 +95,7 @@ export async function POST(req: Request) {
       }
       const row = await loadReport(a.id, owner);
       if (!row) return output(id, { error: "Report unavailable." }, true);
-      return output(id, { status: job.status, metrics: row.metrics, ...researchResultStatus(row.robustness, row.review, row.stage), costs: row.report.costs,
+      return output(id, { status: job.status, metrics: row.metrics, ...researchResultStatus(row.robustness, row.review, row.stage, !!(await loadPublishedSummary(a.id))), costs: row.report.costs,
         spec: row.report.spec, report: issuer + "/strategies/report/" + a.id, scope: scopeResult.limits });
     }
     return fault(id, -32602, "Unknown tool");

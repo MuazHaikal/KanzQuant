@@ -24,8 +24,8 @@ export async function strategySubscription(owner: string) {
   return classifySubscription(row?.active_test_grant === true, row?.blocked === true);
 }
 export async function publicCatalogue() {
-  // Only independently approved, published research may appear. Do not
-  // expose strategy plans, source code, signals, or unapproved data.
+  // Only published anonymous aggregate research may appear. Do not
+  // expose strategy plans, source code, signals, or private data.
   const rows = await listings();
   return {
     publishedCount: rows.length,

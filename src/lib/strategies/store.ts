@@ -4,7 +4,7 @@ import { dataset, Invalid, specification, type Job, type Plan } from "./spec.ts"
 import type { Report } from "./engine.ts";
 import type { Evaluation } from "./evaluation.ts";
 import { customerSessionOwner } from "./google-account.ts";
-import { MIN_SHARPE, MIN_TRADES, MIN_SESSIONS, VALIDATION_FROM, VALIDATION_TO } from "./publication.ts";
+import { MIN_SHARPE, MIN_TRADES, MIN_SESSIONS, VALIDATION_FROM, VALIDATION_TO, AGGREGATE_PUBLICATION_FROM } from "./publication.ts";
 export const db = () => neon(process.env.DATABASE_URL!);
 export const token = () => randomBytes(32).toString("hex");
 export const hash = (t: string) => createHash("sha256").update(t).digest("hex");
@@ -85,21 +85,30 @@ export type Listing = {
 };
 async function publishedSummaries(id: string | null = null) {
   if (!process.env.DATABASE_URL) return [];
-  // Public allowlist: no recipe, trades, prompt, owner or full report.
-  return await db()`select j.id,'Strategy '||upper(left(j.id::text,8)) as name,
-    j.robustness->'test'->>'from' as start,j.robustness->'test'->>'to' as end,
-    'US 10' as universe,j.approved_at::text as finished,
-    jsonb_build_object('cagr',j.robustness->'test'->'cagr','mdd',j.robustness->'test'->'mdd','sharpe',j.robustness->'test'->'sharpe') as metrics,
-    (j.robustness->>'trades')::int as "closedTrades",(j.robustness->'test'->>'n')::int as sessions,j.cohort,j.stage
-    from strategy.jobs j join strategy.evaluations e on e.job=j.id
-    where j.status='completed' and j.review='approved' and j.consent_at is not null and e.rights_confirmed and j.cohort is not null and j.stage='exploratory'
-    and (j.robustness->'test'->>'sharpe')::numeric > ${MIN_SHARPE}
-    and (j.robustness->'test'->>'n')::int >= ${MIN_SESSIONS}
-    and (j.robustness->>'trades')::int >= ${MIN_TRADES}
-    and j.robustness->'test'->>'from' <= ${VALIDATION_FROM}
-    and j.robustness->'test'->>'to' >= ${VALIDATION_TO}
-    and (${id}::uuid is null or j.id=${id}::uuid)
-    order by (j.robustness->'test'->>'sharpe')::numeric desc,j.id limit 200` as Listing[];
+  // Public, derived research statistics only. This is not a rights or commercial clearance record.
+  // Select one release per exact plan; previously private studies are excluded.
+  return await db()`select id,name,start,"end",universe,finished,metrics,"closedTrades",sessions,cohort,stage
+    from (
+      select distinct on (j.dataset,j.plan)
+        j.id,'Strategy '||upper(left(j.id::text,8)) as name,
+        j.robustness->'test'->>'from' as start,j.robustness->'test'->>'to' as "end",
+        'US 10' as universe,greatest(j.finished,j.consent_at,j.approved_at)::text as finished,
+        jsonb_build_object('cagr',j.robustness->'test'->'cagr','mdd',j.robustness->'test'->'mdd','sharpe',j.robustness->'test'->'sharpe') as metrics,
+        (j.robustness->>'trades')::int as "closedTrades",(j.robustness->'test'->>'n')::int as sessions,
+        coalesce(j.cohort,j.dataset||' / '||(j.report->>'engine')||' / '||(j.report->'model'->>'id'),j.dataset) as cohort,j.stage
+      from strategy.jobs j left join strategy.evaluations e on e.job=j.id
+      where j.status='completed' and j.stage='exploratory' and j.consent_at is not null
+        and j.review in ('requested','approved')
+        and ((j.review='approved' and e.rights_confirmed) or j.consent_at >= ${AGGREGATE_PUBLICATION_FROM}::timestamptz)
+        and (j.robustness->'test'->>'sharpe')::numeric > ${MIN_SHARPE}
+        and (j.robustness->'test'->>'n')::int >= ${MIN_SESSIONS}
+        and (j.robustness->>'trades')::int >= ${MIN_TRADES}
+        and j.robustness->'test'->>'from' <= ${VALIDATION_FROM}
+        and j.robustness->'test'->>'to' >= ${VALIDATION_TO}
+      order by j.dataset,j.plan,j.consent_at,j.id
+    ) released
+    where (${id}::uuid is null or id=${id}::uuid)
+    order by (metrics->>'sharpe')::numeric desc,id limit 200` as Listing[];
 }
 export async function listings() { return publishedSummaries(); }
 export async function loadPublishedSummary(id: string) {

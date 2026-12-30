@@ -142,7 +142,7 @@ test("unscreened exploratory research publication is separate from ranking and l
     assert.equal(status.officialRanking.eligible, false);
     assert.equal(status.researchPublication.shariahScreeningRequired, false);
     assert.equal(status.researchPublication.reviewStatus, review);
-    assert.match(status.researchPublication.policy, /consent.*review.*data rights/);
+    assert.match(status.researchPublication.policy, /anonymous aggregate statistics.*automatically/);
     assert.equal(status.execution.available, false);
     assert.equal(status.execution.shariahScreeningRequired, true);
     assert.equal("eligible" in status.robustness, false);
@@ -160,7 +160,8 @@ test("historical leaderboard requires strict validation Sharpe, complete window 
   for (const test of [{...e.test,n:719},{...e.test,from:"2022-01-03"},{...e.test,to:"2024-12-30"}]) assert.equal(qualification({...e,test}).qualifies,false);
   const v={...e,eligible:false};
   assert.equal(researchResultStatus(v,null,"exploratory").researchPublication.status,"private");
-  assert.equal(researchResultStatus(v,"requested","exploratory").researchPublication.status,"pending_clearance_or_duplicate_check");
+  assert.equal(researchResultStatus(v,"requested","exploratory").researchPublication.status,"not_listed_duplicate_or_prior_private_policy");
+  assert.equal(researchResultStatus(v,"requested","exploratory",true).researchPublication.status,"published");
   assert.equal(researchResultStatus({...v,trades:23},"requested","exploratory").researchPublication.status,"not_qualified");
 });
 test("automation clearance fails closed without an exact reviewed version", () => {

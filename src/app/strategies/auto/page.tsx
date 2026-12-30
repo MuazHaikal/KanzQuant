@@ -21,7 +21,7 @@ export default async function Auto({searchParams}:{searchParams:Promise<{status?
   return <section className="kq-report">
     <div className="kq-line"><PageHeader title="KanzQuant Auto" updatedAt={state?.last}/><Link href="/strategies/leaderboard">Leaderboard</Link></div>
     <h2>Ranked strategies</h2>
-    <p>{rows===null?"Leaderboard temporarily unavailable.":rows.length===0?"No cleared published strategies yet.":rows.length+" cleared historical summaries available on the leaderboard."} Automatic following of real strategies requires a cleared forward market-data source and execution rights. No live orders or payments.</p>
+    <p>{rows===null?"Leaderboard temporarily unavailable.":rows.length===0?"No published research summaries yet.":rows.length+" historical research summaries available on the leaderboard."} Automatic following of real strategies requires a cleared forward market-data source and execution rights. No live orders or payments.</p>
     <h2>Paper automation demo</h2>
     <p>Fictional instruments and prices only. This demonstration is not a backtest or forward performance of a ranked strategy. Once started, the server checks daily using the existing scheduled worker; delayed runs skip missed days.</p>
     {status==="invalid" && <p role="alert">Enter a whole USD amount from 100 to 100,000 and confirm simulation.</p>}

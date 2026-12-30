@@ -2,6 +2,8 @@ import { engine, methodology } from "./spec.ts";
 import { model } from "./cost.ts";
 // Historical qualification only; not investment validation.
 export const MIN_SHARPE = 1, MIN_TRADES = 30, MIN_SESSIONS = 720;
+// New public-aggregate policy applies only to newly authorised summaries.
+export const AGGREGATE_PUBLICATION_FROM = "2026-12-30T01:08:23Z";
 export const VALIDATION_FROM = "2021-12-31", VALIDATION_TO = "2024-12-31";
 type Validation = { sharpe: number | null; n: number; from: string; to: string };
 export type PublicationEvidence = { test: Validation; trades: number };
@@ -24,4 +26,4 @@ export function clearance(raw: string | undefined) {
     return { dataset: x.dataset as string, digest: x.digest as string, reviewReference: x.reviewReference as string };
   } catch { return null; }
 }
-export const leaderboardPolicy = "Automatic historical leaderboard qualification requires validation Sharpe above 1.0, full 2022–24 validation (at least 720 daily returns), 30 closed validation trades, no exact duplicate, contributor consent, and verified data rights and research review. Rules, prompts and trade history stay private.";
+export const leaderboardPolicy = "Automatic historical leaderboard qualification requires validation Sharpe above 1.0, full 2022–24 validation (at least 720 daily returns), 30 closed validation trades, no exact duplicate, a public-summary connection preference or explicit release. Rules, prompts and trade history stay private.";
