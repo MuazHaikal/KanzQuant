@@ -12,7 +12,7 @@ export const navigationGroups = [
     primaryNavigation[2], primaryNavigation[1],
   ] },
   { label: "Research", links: [
-    primaryNavigation[0], primaryNavigation[3], { label: "New research", href: "/strategies" }, { label: "Connect AI", href: "/strategies/settings" }, { label: "Advanced setup", href: "/strategies/advanced" }, { label: "Forecastability", href: "/research/forecast" },
+    primaryNavigation[0], primaryNavigation[3], { label: "New research", href: "/strategies" }, { label: "AI settings", href: "/strategies/settings" }, { label: "Advanced setup", href: "/strategies/advanced" }, { label: "Forecastability", href: "/research/forecast" },
     { label: "Evidence Library", href: "/evidence" }, { label: "Historical Analogues", href: "/similarity" },
     { label: "Macro states", href: "/regimes" }, { label: "Conditional returns", href: "/focus/returns/6m" },
   ] },

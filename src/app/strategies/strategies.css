@@ -410,3 +410,11 @@
 .kqs .kq-switch input:focus-visible + span { outline: 2px solid var(--site-link); outline-offset: 3px; }
 .kqs .kq-switch:has(input:disabled) { opacity: .5; cursor: default; }
 .kqs .kq-advanced { max-width: 620px; }
+
+/* Single primary leaderboard action leads to a focused AI choice screen. */
+.kqs .kq-ai-choice{max-width:560px;margin:20px auto 0;}
+.kqs .kq-ai-choice h1{font-size:22px;margin:24px 0 8px;font-weight:600;}
+.kqs .kq-ai-options{display:grid;gap:10px;margin:22px 0;}
+.kqs .kq-ai-options a{min-height:48px;border:1px solid var(--line);border-radius:8px;padding:12px 15px;display:flex;justify-content:space-between;align-items:center;color:var(--text);font-size:14px;font-weight:600;text-decoration:none;}
+.kqs .kq-ai-options a:hover{background:var(--hover);text-decoration:none;}
+.kqs .kq-ai-options a:focus-visible{outline:2px solid var(--site-link);outline-offset:2px;}

@@ -180,7 +180,7 @@ export function Workspace() {
           <Link href="/strategies/history" title="History" aria-label="History"><History size={18}/></Link>
           <Link className="kq-end" href="/strategies/leaderboard">Leaderboard</Link>
         </> : <>
-          <Link href={view === "Advanced setup" ? "/strategies/settings" : "/strategies"} aria-label={view === "Advanced setup" ? "Back to settings" : "Back to research"} onClick={()=>{setKey("");setError("");setNotice("")}}><ArrowLeft size={15}/> {view === "Advanced setup" ? "Settings" : "Chat"}</Link>
+          <Link href={view === "Advanced setup" ? "/strategies/settings" : view === "Settings" ? "/strategies/leaderboard" : "/strategies"} aria-label={view === "Advanced setup" ? "Back to settings" : view === "Settings" ? "Back to leaderboard" : "Back to research"} onClick={()=>{setKey("");setError("");setNotice("")}}><ArrowLeft size={15}/> {view === "Advanced setup" ? "Settings" : view === "Settings" ? "Leaderboard" : "Chat"}</Link>
           {view === "History" && <button className="kq-end" aria-label="New chat" title="New chat" onClick={()=>choose("")}><SquarePen size={18}/></button>}
         </>}
       </nav>
@@ -204,21 +204,11 @@ export function Workspace() {
                 <h2>AI connection</h2>
                 <p role="status">{connection ? "Connection status unavailable" : jobs === null ? "Checking connection…" : paired ? "Connected" : "Not connected"}</p>
               </div>
-              {jobs !== null && !connection && (paired
-                ? <button type="button" disabled={busy} onClick={() => run("revoke")}>Disconnect</button>
-                : <a className="kq-connect-action kq-settings-action" href={chatgptPluginUrl} target="_blank" rel="noreferrer" onClick={() => {
-                  if (chatgptPluginUrl === chatgptSetupUrl) void copyServer();
-                }}>Connect ChatGPT</a>)}
+              {jobs !== null && !connection && paired && <button type="button" disabled={busy} onClick={() => run("revoke")}>Disconnect</button>}
             </div>
             {paired && !connection && <p>Connections expire after 24 hours.</p>}
-            {jobs !== null && !connection && !paired && chatgptPluginUrl === chatgptSetupUrl && <>
-              <ol className="kq-connect-steps">
-                <li>In ChatGPT Plugins, select Add custom MCP server.</li>
-                <li>Name it KanzQuant and paste the server URL.</li>
-                <li>Choose OAuth (client metadata / CIMD) and authorize.</li>
-              </ol>
-              <code className="kq-server-url">{serverUrl}</code>
-            </>}
+            <div className="kq-tools"><a href={chatgptPluginUrl} target="_blank" rel="noreferrer" onClick={()=>{if(chatgptPluginUrl === chatgptSetupUrl)void copyServer()}}>ChatGPT</a><a href={claudeSetupUrl} target="_blank" rel="noreferrer">Claude</a></div>
+            {!paired && <p>Choose your AI to connect. Technical setup is in Advanced setup.</p>}
             {notice && <p role="status">{notice}</p>}
           </section>
           <section className="kq-settings-section">
@@ -226,7 +216,7 @@ export function Workspace() {
               <div>
                 <h2>Leaderboard publication</h2>
                 <p>On by default for new browser backtests. Only qualifying performance summaries are public; rules and trades stay private. Switch off to keep future browser results private.</p>
-                <p>ChatGPT's publication preference is set when connecting.</p>
+                <p>For ChatGPT and Claude, choose publication when connecting.</p>
               </div>
               <label className="kq-switch">
                 <input type="checkbox" role="switch" aria-label="Automatically publish qualifying browser backtests" checked={publicationPreference !== false}
