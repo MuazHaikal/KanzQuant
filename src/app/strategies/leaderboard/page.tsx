@@ -10,7 +10,7 @@ export default async function Strategies() {
   return <>
     <div className="kq-line">
       <PageHeader title="Leaderboard" updatedAt={rows?.map(r=>r.finished).sort().at(-1)} />
-      <a className="kq-connect-action" href={strategyChatUrl} target="_blank" rel="noreferrer">Test with AI</a>
+      <a className="kq-connect-action kq-leaderboard-action" href={strategyChatUrl} target="_blank" rel="noreferrer">Test with AI</a>
     </div>
     {rows ? <Leaderboard rows={rows}/> : <p role="alert">Published strategies are temporarily unavailable.</p>}
   </>;

@@ -93,7 +93,10 @@
   flex: 1 0 auto;
   width: 100%;
   min-width: 0;
-  padding: 10px var(--site-gutter) 20px;
+  /* Keep the footer below the first viewport, even on short research pages. */
+  min-height: 100vh;
+  min-height: 100svh;
+  padding: 10px var(--site-gutter) 96px;
   scroll-margin-top: 0;
 }
 .research-demo-status {
@@ -151,7 +154,7 @@
   }
   .research-site > .primary-research-nav { gap: clamp(8px,3.4vw,18px); min-height: 40px; }
   .primary-research-nav > a { font-size: 12px; }
-  .research-site.canonical-migration-shell > .main { padding: 8px var(--site-gutter) 16px; }
+  .research-site.canonical-migration-shell > .main { padding: 8px var(--site-gutter) 96px; }
   .research-footer > nav { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px 16px; }
   .research-footer a { min-height: 28px; }
 }

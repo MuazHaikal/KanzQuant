@@ -49,7 +49,7 @@ export default async function Strategy({ params }: { params: Promise<{ id: strin
   const breakdown: [string,number][] = [["Stamp duty",c.duty],["Slippage",c.slippage],["Broker & settlement fees",c.platform+c.commission+c.settlement],["Regulatory fees",c.sec+c.cat+c.taf]];
   return <article className="kq-report">
     <nav className="kq-secondary" aria-label="Strategy navigation">
-      <Link href="/strategies"><ArrowLeft size={15}/> Chat</Link><Link className="kq-end" href="/strategies/leaderboard">Leaderboard</Link>
+      <Link href="/strategies/leaderboard"><ArrowLeft size={15}/> Leaderboard</Link>
     </nav>
     <PageHeader title={title(s)} updatedAt={row.finished}/>
     <p>{years[0]}–{years.at(-1)} · US 10 (retrospective) · Price returns · {cadence(s.interval)} · Top {s.positions}</p>
