@@ -3,6 +3,7 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { MetricsRow, title, cadence, tone } from "../display";
 import { Preview } from "./preview";
+import { AIProviderPicker } from "./ai-provider-picker";
 import Link from "next/link";
 import { History, ArrowLeft, ArrowUp, Check, SquarePen, Pause, Play, Square } from "lucide-react";
 
@@ -63,7 +64,7 @@ export function Workspace() {
   }
   async function copyServer() {
     try { await navigator.clipboard.writeText(serverUrl); setNotice("Server URL copied. Paste it in ChatGPT."); }
-    catch { setNotice("Copy the server URL shown on this page."); }
+    catch { setNotice("Server URL: " + serverUrl); }
   }
   const path = usePathname();
   const router = useRouter();
@@ -206,16 +207,16 @@ export function Workspace() {
               </div>
               {jobs !== null && !connection && paired && <button type="button" disabled={busy} onClick={() => run("revoke")}>Disconnect</button>}
             </div>
-            {paired && !connection && <p>Connections expire after 24 hours.</p>}
-            <div className="kq-tools"><a href={chatgptPluginUrl} target="_blank" rel="noreferrer" onClick={()=>{if(chatgptPluginUrl === chatgptSetupUrl)void copyServer()}}>ChatGPT</a><a href={claudeSetupUrl} target="_blank" rel="noreferrer">Claude</a></div>
-            {!paired && <p>Choose your AI to connect. Technical setup is in Advanced setup.</p>}
+            {paired && !connection && <p>A new connection replaces the current one. Connections expire after 24 hours.</p>}
+            <AIProviderPicker mode="connect" chatgptUrl={chatgptPluginUrl}
+              onChatGPT={() => { if (chatgptPluginUrl === chatgptSetupUrl) void copyServer(); }} />
             {notice && <p role="status">{notice}</p>}
           </section>
           <section className="kq-settings-section">
             <div className="kq-settings-row">
               <div>
                 <h2>Leaderboard publication</h2>
-                <p>On by default for new browser backtests. Only qualifying performance summaries are public; rules and trades stay private. Switch off to keep future browser results private.</p>
+                <p>Publish qualifying browser backtest summaries. Rules and trades stay private.</p>
                 <p>For ChatGPT and Claude, choose publication when connecting.</p>
               </div>
               <label className="kq-switch">
