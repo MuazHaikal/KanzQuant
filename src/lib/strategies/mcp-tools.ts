@@ -4,11 +4,12 @@ const schema = (properties: object = {}, required: string[] = []) => ({ type: "o
 const id = { type: "string", format: "uuid" };
 const auth = [{ type: "oauth2", scopes: ["research"] }];
 function tool(name: string, title: string, description: string, inputSchema: object, readOnlyHint: boolean) {
-  return { name, title, description, inputSchema, annotations: { readOnlyHint, destructiveHint: false, openWorldHint: name === "submit_strategy", idempotentHint: true },
+  return { name, title, description, inputSchema, annotations: { readOnlyHint, destructiveHint: false, openWorldHint: name === "submit_strategy" || name === "set_contributor_name", idempotentHint: true },
     securitySchemes: auth, _meta: { securitySchemes: auth } };
 }
 export const researchTools = [
   tool("research_scope", "Research scope", "Get actual backtesting limits before proposing a strategy.", schema(), true),
+  tool("set_contributor_name", "Set public contributor username", "Set or change your own public leaderboard username. Only do this when explicitly requested by the user. This name appears on already-published and future published summaries; no change to publication permissions. Use 3–24 letters, numbers or underscores.", schema({ username: { type: "string", minLength: 3, maxLength: 24, pattern: "^[A-Za-z0-9_]{3,24}$" } }, ["username"]), false),
   tool("list_published_strategies", "List published strategies", "List published anonymous aggregate research summaries and catalogue availability. Returns no private strategy code.", schema(), true),
   tool("subscription_status", "Subscription status", "Verify Google-linked customer Stripe sandbox subscription status. Test payments never unlock live paid execution.", schema(), true),
   tool("strategy_catalogue", "Published strategy catalogue", "Read public leaderboard availability and permitted historical research scope. No strategy code, selection rules, trading, or commercial reuse.", schema(), true),

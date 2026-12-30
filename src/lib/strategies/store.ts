@@ -79,7 +79,7 @@ export async function loadReport(id: string, owner: string | null) {
   return row as Saved | undefined;
 }
 export type Listing = {
-  id: string; name: string; start: string; end: string; universe: string; finished: string;
+  id: string; name: string; contributor: string; start: string; end: string; universe: string; finished: string;
   metrics: Pick<NonNullable<Job["metrics"]>, "cagr" | "mdd" | "sharpe">;
   closedTrades: number; sessions: number; cohort: string; stage: string;
 };
@@ -87,16 +87,19 @@ async function publishedSummaries(id: string | null = null) {
   if (!process.env.DATABASE_URL) return [];
   // Public, derived research statistics only. This is not a rights or commercial clearance record.
   // Select one release per exact plan; previously private studies are excluded.
-  return await db()`select id,name,start,"end",universe,finished,metrics,"closedTrades",sessions,cohort,stage
+  return await db()`select id,name,contributor,start,"end",universe,finished,metrics,"closedTrades",sessions,cohort,stage
     from (
       select distinct on (j.dataset,j.plan)
-        j.id,'Strategy '||upper(left(j.id::text,8)) as name,
+        j.id,case when j.plan->>'signal'='annual_winner' then 'Annual Winners'
+          else (case j.plan->>'interval' when '5' then 'Weekly ' when '21' then 'Monthly ' when '63' then 'Quarterly ' else '' end)
+            || (case j.plan->>'signal' when 'momentum' then 'Momentum' when 'trend' then 'Trend' when 'reversal' then 'Reversal' else 'Strategy' end) end as name,
+        coalesce(o.contributor_name,'Anonymous') as contributor,
         j.robustness->'test'->>'from' as start,j.robustness->'test'->>'to' as "end",
         'US 10' as universe,greatest(j.finished,j.consent_at,j.approved_at)::text as finished,
         jsonb_build_object('cagr',j.robustness->'test'->'cagr','mdd',j.robustness->'test'->'mdd','sharpe',j.robustness->'test'->'sharpe') as metrics,
         (j.robustness->>'trades')::int as "closedTrades",(j.robustness->'test'->>'n')::int as sessions,
         coalesce(j.cohort,j.dataset||' / '||(j.report->>'engine')||' / '||(j.report->'model'->>'id'),j.dataset) as cohort,j.stage
-      from strategy.jobs j left join strategy.evaluations e on e.job=j.id
+      from strategy.jobs j join strategy.owners o on o.id=j.owner left join strategy.evaluations e on e.job=j.id
       where j.status='completed' and j.stage='exploratory' and j.consent_at is not null
         and j.review in ('requested','approved')
         and ((j.review='approved' and e.rights_confirmed) or j.consent_at >= ${AGGREGATE_PUBLICATION_FROM}::timestamptz)

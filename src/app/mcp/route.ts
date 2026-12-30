@@ -1,4 +1,5 @@
 import { after } from "next/server";
+import { normalizeContributorName } from "@/lib/strategies/contributor";
 import { challengeHeader, digest, issuer, noStore, automaticPublicationToken } from "@/lib/strategies/mcp-auth";
 import { researchTools, scopeResult, researchResultStatus } from "@/lib/strategies/mcp-tools";
 import { db, enqueue, history, loadReport, loadPublishedSummary, uuid } from "@/lib/strategies/store";
@@ -31,7 +32,7 @@ export async function POST(req: Request) {
     if (message.method === "initialize") {
       const requested = message.params?.protocolVersion;
       const protocolVersion = ["2025-06-18", "2025-11-25"].includes(requested) ? requested : "2025-11-25";
-      return reply(id, { protocolVersion, capabilities: { tools: {} }, serverInfo: { name: "KanzQuant", version: "1.4.0" },
+      return reply(id, { protocolVersion, capabilities: { tools: {} }, serverInfo: { name: "KanzQuant", version: "1.5.0" },
         instructions: "Use research_scope first. Submit supported rules only, then retrieve verified results. Automatic historical summary publication follows contributor consent granted during connection or submission and quantitative qualification; historical paper replay is research only; no trading. Research permissions require OAuth." });
     }
     if (message.method === "ping") return reply(id, {});
@@ -44,6 +45,19 @@ export async function POST(req: Request) {
     const owner = profile.id as string, name = message.params?.name, a = message.params?.arguments ?? {};
     if (typeof a !== "object" || Array.isArray(a)) return fault(id, -32602, "Invalid arguments");
     if (name === "research_scope") return output(id, scopeResult);
+    if (name === "set_contributor_name") {
+      const username = normalizeContributorName(a.username);
+      if (!username) throw new Invalid("Use 3–24 letters, numbers or underscores; reserved names are unavailable.");
+      try {
+        // The owner is derived exclusively from the authenticated MCP token.
+        const [saved] = await db()`update strategy.owners set contributor_name=${username} where id=${owner} and agent_hash=${digest(auth[1])} and agent_until>now() returning contributor_name`;
+        if (!saved) return unauthorized();
+        return output(id, { username: saved.contributor_name, leaderboard: issuer + "/strategies/leaderboard" });
+      } catch (e) {
+        if ((e as { code?: string })?.code === "23505") return output(id, { error: "Username is already taken. Choose another." }, true);
+        throw e;
+      }
+    }
     if (name === "strategy_catalogue" || name === "list_published_strategies") return output(id, await publicCatalogue());
     if (name === "strategy_access" || name === "subscription_status") return output(id, await strategySubscription(owner));
     if (name === "reuse_strategy") {

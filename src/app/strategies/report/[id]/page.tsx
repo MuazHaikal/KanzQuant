@@ -21,7 +21,7 @@ export default async function Strategy({ params }: { params: Promise<{ id: strin
     return <article className="kq-report">
       <Link href="/strategies/leaderboard">Leaderboard</Link>
       <PageHeader title={summary.name} updatedAt={summary.finished}/>
-      <p>2022–24 validation · US 10 (retrospective) · Historical backtest, after costs</p>
+      <p>Contributor: {summary.contributor} · 2022–24 validation · US 10 (retrospective) · Historical backtest, after costs</p>
       <MetricsRow m={summary.metrics}/>
       <p>{summary.closedTrades} closed validation trades · {summary.sessions} daily returns</p>
       <p>Repeated trials and survivor selection limit interpretation; not independently validated or Shariah-screened.</p>

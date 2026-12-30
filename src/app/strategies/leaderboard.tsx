@@ -3,9 +3,10 @@ import Link from "next/link";
 import { useState } from "react";
 import { pct, num, scope } from "@/lib/strategies/spec";
 import type { Listing } from "@/lib/strategies/store";
-const headers = ["Strategy", "Period", "Universe", "CAGR", "Drawdown", "Sharpe"];
+const headers = ["Strategy", "Contributor", "Period", "Universe", "CAGR", "Drawdown", "Sharpe"];
 const definitions = [
   "Strategy name",
+  "Public contributor username",
   "Historical validation period (2022–24)",
   scope,
   "Validation net compound annual growth rate",
@@ -13,10 +14,10 @@ const definitions = [
   "Annualised daily net return divided by volatility, zero cash rate",
 ];
 function value(r: Listing, i: number) {
-  return [r.name, r.start, r.universe, r.metrics.cagr, r.metrics.mdd, r.metrics.sharpe][i];
+  return [r.name, r.contributor, r.start, r.universe, r.metrics.cagr, r.metrics.mdd, r.metrics.sharpe][i];
 }
 export function Leaderboard({ rows }: { rows: Listing[] }) {
-  const [sort, setSort] = useState(5),
+  const [sort, setSort] = useState(6),
     [dir, setDir] = useState(-1),
     [tip, setTip] = useState<number>();
   const groups = Array.from(
@@ -27,7 +28,7 @@ export function Leaderboard({ rows }: { rows: Listing[] }) {
       {(groups.length ? groups : [""]).map((group) => (
         <div key={group} role="region" aria-label="Strategy research" tabIndex={0} className="kq-scroll">
           <table>
-            {group && <caption>Historical validation · {group}</caption>}
+            {groups.length > 1 && <caption>Research group {groups.indexOf(group) + 1}</caption>}
             <thead>
               <tr>
                 {headers.map((h, i) => (
@@ -40,7 +41,7 @@ export function Leaderboard({ rows }: { rows: Listing[] }) {
                       onClick={() => {
                         setTip(i);
                         setSort(i);
-                        setDir(sort === i ? -dir : i >= 3 ? -1 : 1);
+                        setDir(sort === i ? -dir : i >= 4 ? -1 : 1);
                       }}
                     >
                       {h}
@@ -53,7 +54,7 @@ export function Leaderboard({ rows }: { rows: Listing[] }) {
             <tbody>
               {!rows.length ? (
                 <tr>
-                  <td colSpan={6} className="kq-empty">
+                  <td colSpan={7} className="kq-empty">
                     No qualifying published strategies yet.
                   </td>
                 </tr>
@@ -71,8 +72,9 @@ export function Leaderboard({ rows }: { rows: Listing[] }) {
                       <td>
                         <Link href={"/strategies/report/" + r.id}>{r.name}</Link>
                       </td>
+                      <td>{r.contributor}</td>
                       <td title={r.start + " to " + r.end}>
-                        2022–24
+                        {r.start=== "2021-12-31" && r.end === "2024-12-31" ? "2022–24" : r.start.slice(0,4)+"–"+r.end.slice(2,4)}
                       </td>
                       <td>{r.universe}</td>
                       <td>{pct(r.metrics.cagr)}</td>

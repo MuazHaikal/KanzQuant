@@ -1,3 +1,4 @@
+import { normalizeContributorName } from "../src/lib/strategies/contributor.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { fees, total } from "../src/lib/strategies/cost.ts";
@@ -220,4 +221,9 @@ test("annual paper replay preserves annual end equity and fees with sparse bars"
   assert.throws(()=>annualPaperArguments({positions:6}));
   assert.throws(()=>annualPaperArguments({broker:"live"}));
   assert.throws(()=>annualPaperReplay(sparse.slice(1),{}));
+});
+
+test("public contributor pseudonyms are normalised and constrained", () => {
+  assert.equal(normalizeContributorName(" Azkal "), "azkal");
+  for (const invalid of [null, 123, "", "ab", "a".repeat(25), "name@example.com", "<script>", "hello world", "admin", "Anonymous"]) assert.equal(normalizeContributorName(invalid), null);
 });
