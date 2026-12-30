@@ -12,7 +12,7 @@ export const navigationGroups = [
     primaryNavigation[2], primaryNavigation[1],
   ] },
   { label: "Research", links: [
-    primaryNavigation[0], primaryNavigation[3], { label: "Forecastability", href: "/research/forecast" },
+    primaryNavigation[0], primaryNavigation[3], { label: "New research", href: "/strategies" }, { label: "Connect AI", href: "/strategies/settings" }, { label: "Forecastability", href: "/research/forecast" },
     { label: "Evidence Library", href: "/evidence" }, { label: "Historical Analogues", href: "/similarity" },
     { label: "Macro states", href: "/regimes" }, { label: "Conditional returns", href: "/focus/returns/6m" },
   ] },
@@ -22,7 +22,7 @@ export const navigationGroups = [
   { label: "Tools", links: [
     { label: "Chart Explorer", href: "/chart" }, { label: "Data Catalogue", href: "/data" },
     { label: "Indicators", href: "/macro" }, { label: "Market History", href: "/focus/market" },
-    { label: "Research Runs", href: "/experiments" }, { label: "Regime Focus", href: "/focus/regime" },
+    { label: "KanzQuant Auto", href: "/strategies/auto" }, { label: "Research Runs", href: "/experiments" }, { label: "Regime Focus", href: "/focus/regime" },
   ] },
   { label: "KanzQuant", links: [
     { label: "Overview", href: "/" }, { label: "Help / Visual Guide", href: "/guide" },

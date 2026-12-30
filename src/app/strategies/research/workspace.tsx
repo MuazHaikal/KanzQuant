@@ -16,6 +16,7 @@ import {
   specification,
 } from "@/lib/strategies/spec";
 import { qualification } from "@/lib/strategies/publication";
+import { strategyChatUrl, strategyStarterPrompt } from "@/lib/strategies/ai-launch";
 import { available, propose } from "@/lib/strategies/providers";
 async function api(body?: object) {
   const res = await fetch("/api/strategies", {
@@ -204,7 +205,7 @@ export function Workspace() {
               <p>Use your own ChatGPT account to research strategies. No API key needed.</p>}
             <div className="kq-tools">
               {paired ? <>
-                <a className="kq-connect-action" href="https://chatgpt.com/" target="_blank" rel="noreferrer">Open ChatGPT</a>
+                <a className="kq-connect-action" href={strategyChatUrl} target="_blank" rel="noreferrer">Test with AI</a>
                 <button disabled={busy} onClick={() => run("revoke")}>Disconnect</button>
                 <a href={chatgptPluginUrl} target="_blank" rel="noreferrer" onClick={() => { if (chatgptPluginUrl === chatgptSetupUrl) void copyServer(); }}>Reconnect ChatGPT</a>
               </> : <a className="kq-connect-action" href={chatgptPluginUrl} target="_blank" rel="noreferrer" onClick={() => {
@@ -222,6 +223,7 @@ export function Workspace() {
                 <button type="button" onClick={() => void copyServer()}>Copy URL</button>
               </div>
             </>}
+            <div className="kq-tools"><button type="button" onClick={async()=>{try {await navigator.clipboard.writeText(strategyStarterPrompt);setNotice("Starter prompt copied. Paste it into ChatGPT.");} catch {setNotice(strategyStarterPrompt);}}}>Copy starter prompt</button></div>
             {notice && <p role="status">{notice}</p>}
             <p>Connections expire after 24 hours. Research appears in this browser workspace.</p>
           </section>
