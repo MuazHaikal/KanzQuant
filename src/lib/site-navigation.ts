@@ -27,6 +27,7 @@ export const navigationGroups = [
   { label: "KanzQuant", links: [
     { label: "Overview", href: "/" }, { label: "Help / Visual Guide", href: "/guide" },
     { label: "Market Opportunity Methodology", href: "/market-opportunity/methodology" },
+    { label: "Privacy", href: "/privacy" }, { label: "Terms", href: "/terms" }, { label: "Support", href: "/support" },
   ] },
 ];
 
