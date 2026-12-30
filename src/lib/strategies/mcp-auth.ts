@@ -26,7 +26,7 @@ export function authorization(p: URLSearchParams) {
 }
 
 export async function verifyClient(clientId = client, redirectUri = callback) {
-  // Only the exact documented ChatGPT client is accepted. Never fetch supplied URLs.
+  // Only explicitly allowlisted ChatGPT and Claude client metadata URLs may be fetched.
   try {
     if (trustedClients[clientId] !== redirectUri) return false;
     const r = await fetch(clientId, { redirect: "error", signal: AbortSignal.timeout(5000), cache: "no-store" });

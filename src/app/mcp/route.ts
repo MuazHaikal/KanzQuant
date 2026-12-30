@@ -17,7 +17,7 @@ export function GET() { return new Response(null, { status: 405, headers: { ...h
 
 export async function POST(req: Request) {
   const origin = req.headers.get("origin");
-  if (origin && origin !== issuer && origin !== "https://chatgpt.com") return fault(null, -32600, "Invalid origin", 403);
+  if (origin && origin !== issuer && origin !== "https://chatgpt.com" && origin !== "https://claude.ai") return fault(null, -32600, "Invalid origin", 403);
   if (!req.headers.get("content-type")?.startsWith("application/json") || Number(req.headers.get("content-length")) > 12000)
     return fault(null, -32600, "Expected JSON", 400);
   let id: unknown = null;

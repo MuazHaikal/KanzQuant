@@ -59,7 +59,7 @@ export function Workspace() {
   const [publicationPreference, setPublicationPreference] = useState<boolean | null>(null);
   function savePublicationPreference(profile: string | null, enabled: boolean) {
     setPublicationPreference(enabled);
-    if (profile) try { localStorage.setItem("kq-publication-v1:" + profile, enabled ? "yes" : "no"); } catch { /* Session preference still works. */ }
+    try { localStorage.setItem("kq-publication-v1:new", enabled ? "yes" : "no"); if (profile) localStorage.setItem("kq-publication-v1:" + profile, enabled ? "yes" : "no"); } catch { /* Session preference still works. */ }
   }
   async function copyServer() {
     try { await navigator.clipboard.writeText(serverUrl); setNotice("Server URL copied. Paste it in ChatGPT."); }
@@ -88,7 +88,7 @@ export function Workspace() {
         const profile = typeof result.publicationProfile === "string" ? result.publicationProfile : null;
         setPublicationProfile(profile);
         let preference: string | null = null;
-        if (profile) try { preference = localStorage.getItem("kq-publication-v1:" + profile); } catch { /* Storage unavailable. */ }
+        try { preference = (profile ? localStorage.getItem("kq-publication-v1:" + profile) : null) ?? localStorage.getItem("kq-publication-v1:new"); } catch { /* Storage unavailable. */ }
         setPublicationPreference(preference === "no" ? false : true);
       }
     } catch {
@@ -230,11 +230,11 @@ export function Workspace() {
               </div>
               <label className="kq-switch">
                 <input type="checkbox" role="switch" aria-label="Automatically publish qualifying browser backtests" checked={publicationPreference !== false}
-                  disabled={busy || !publicationProfile || !!connection} onChange={e=>savePublicationPreference(publicationProfile,e.target.checked)} />
+                  disabled={busy || !!connection} onChange={e=>savePublicationPreference(publicationProfile,e.target.checked)} />
                 <span aria-hidden="true"/>
               </label>
             </div>
-            {!publicationProfile && jobs !== null && !connection && <p>Connect or run a backtest to set your preference.</p>}
+            
             
           </section>
         </section> : view === "Advanced setup" ? <section className="kq-advanced">
