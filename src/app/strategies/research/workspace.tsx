@@ -16,7 +16,7 @@ import {
   specification,
 } from "@/lib/strategies/spec";
 import { qualification } from "@/lib/strategies/publication";
-import { strategyChatUrl, strategyStarterPrompt } from "@/lib/strategies/ai-launch";
+import { strategyStarterPrompt } from "@/lib/strategies/ai-launch";
 import { available, propose } from "@/lib/strategies/providers";
 async function api(body?: object) {
   const res = await fetch("/api/strategies", {
@@ -62,13 +62,13 @@ export function Workspace() {
   }
   async function copyServer() {
     try { await navigator.clipboard.writeText(serverUrl); setNotice("Server URL copied. Paste it in ChatGPT."); }
-    catch { setNotice("Copy the server URL shown above."); }
+    catch { setNotice("Copy the server URL shown on this page."); }
   }
   const path = usePathname();
   const router = useRouter();
-  const view = path.endsWith("/history") ? "History" : path.endsWith("/settings") ? "AI connections" : "Research";
+  const view = path.endsWith("/history") ? "History" : path.endsWith("/settings") ? "Settings" : path.endsWith("/advanced") ? "Advanced setup" : "Research";
   useEffect(() => {
-    if (view !== "AI connections") {
+    if (view !== "Advanced setup") {
       const timer = setTimeout(() => setKey(""), 0);
       return () => clearTimeout(timer);
     }
@@ -181,12 +181,12 @@ export function Workspace() {
           <Link href="/strategies/history" title="History" aria-label="History"><History size={18}/></Link>
           <Link className="kq-end" href="/strategies/leaderboard">Leaderboard</Link>
         </> : <>
-          <Link href="/strategies" aria-label="Back to research" onClick={()=>{setKey("");setError("")}}><ArrowLeft size={15}/> Chat</Link>
+          <Link href={view === "Advanced setup" ? "/strategies/settings" : "/strategies"} aria-label={view === "Advanced setup" ? "Back to settings" : "Back to research"} onClick={()=>{setKey("");setError("");setNotice("")}}><ArrowLeft size={15}/> {view === "Advanced setup" ? "Settings" : "Chat"}</Link>
           {view === "History" && <button className="kq-end" aria-label="New chat" title="New chat" onClick={()=>choose("")}><SquarePen size={18}/></button>}
         </>}
       </nav>
       <div className="kq-chat">
-        {view !== "Research" && <h1>{view === "History" ? view : "Settings"}</h1>}
+        {view !== "Research" && <h1>{view}</h1>}
         {view === "History" ? <section className="kq-list">
           {!jobs && !connection && <p role="status">Loading history…</p>}
           {jobs && !sessions.length && !inbox && <p>No research sessions yet.</p>}
@@ -198,35 +198,53 @@ export function Workspace() {
               {j.metrics ? <span className={tone(j.metrics.cagr)}>{pct(j.metrics.cagr)} CAGR</span> : j.status}
             </button>;
           })}
-        </section> : view === "AI connections" ? <section>
-          <section className="kq-connect">
-            <h2>ChatGPT</h2>
-            {paired ? <p>AI connected</p> :
-              <p>Use your own ChatGPT account to research strategies. No API key needed.</p>}
-            <div className="kq-tools">
-              {paired ? <>
-                <a className="kq-connect-action" href={strategyChatUrl} target="_blank" rel="noreferrer">Test with AI</a>
-                <button disabled={busy} onClick={() => run("revoke")}>Disconnect</button>
-                <a href={chatgptPluginUrl} target="_blank" rel="noreferrer" onClick={() => { if (chatgptPluginUrl === chatgptSetupUrl) void copyServer(); }}>Reconnect ChatGPT</a>
-              </> : <a className="kq-connect-action" href={chatgptPluginUrl} target="_blank" rel="noreferrer" onClick={() => {
-                if (chatgptPluginUrl === chatgptSetupUrl) void copyServer();
-              }}>Connect ChatGPT</a>}
-            </div>
-            {chatgptPluginUrl === chatgptSetupUrl && !paired && <>
-              <ol className="kq-connect-steps">
-                <li>In ChatGPT Plugins, select + → Add custom MCP server.</li>
-                <li>Name it KanzQuant and paste the server URL.</li>
-                <li>Choose OAuth (client metadata / CIMD), create the plugin and authorize.</li>
-              </ol>
-              <div className="kq-tools">
-                <code className="kq-server-url">{serverUrl}</code>
-                <button type="button" onClick={() => void copyServer()}>Copy URL</button>
+        </section> : view === "Settings" ? <section className="kq-settings">
+          <section className="kq-settings-section">
+            <div className="kq-settings-row">
+              <div>
+                <h2>AI connection</h2>
+                <p role="status">{connection ? "Connection status unavailable" : jobs === null ? "Checking connection…" : paired ? "Connected" : "Not connected"}</p>
               </div>
+              {jobs !== null && !connection && (paired
+                ? <button type="button" disabled={busy} onClick={() => run("revoke")}>Disconnect</button>
+                : <a className="kq-connect-action kq-settings-action" href={chatgptPluginUrl} target="_blank" rel="noreferrer" onClick={() => {
+                  if (chatgptPluginUrl === chatgptSetupUrl) void copyServer();
+                }}>Connect ChatGPT</a>)}
+            </div>
+            {paired && !connection && <p>Connections expire after 24 hours.</p>}
+            {jobs !== null && !connection && !paired && chatgptPluginUrl === chatgptSetupUrl && <>
+              <ol className="kq-connect-steps">
+                <li>In ChatGPT Plugins, select Add custom MCP server.</li>
+                <li>Name it KanzQuant and paste the server URL.</li>
+                <li>Choose OAuth (client metadata / CIMD) and authorize.</li>
+              </ol>
+              <code className="kq-server-url">{serverUrl}</code>
             </>}
-            <div className="kq-tools"><button type="button" onClick={async()=>{try {await navigator.clipboard.writeText(strategyStarterPrompt);setNotice("Starter prompt copied. Paste it into ChatGPT.");} catch {setNotice(strategyStarterPrompt);}}}>Copy starter prompt</button></div>
             {notice && <p role="status">{notice}</p>}
-            <p>Connections expire after 24 hours. Research appears in this browser workspace.</p>
           </section>
+          <section className="kq-settings-section">
+            <div className="kq-settings-row">
+              <div>
+                <h2>Leaderboard publication</h2>
+                <p>Automatically share qualifying performance summaries from future browser backtests. Rules and trades stay private.</p>
+                <p>ChatGPT's publication preference is set when connecting.</p>
+              </div>
+              <label className="kq-switch">
+                <input type="checkbox" role="switch" aria-label="Automatically publish qualifying browser backtests" checked={publicationPreference === true}
+                  disabled={busy || !publicationProfile || !!connection} onChange={e=>savePublicationPreference(publicationProfile,e.target.checked)} />
+                <span aria-hidden="true"/>
+              </label>
+            </div>
+            {!publicationProfile && jobs !== null && !connection && <p>Connect or run a backtest to set your preference.</p>}
+            {publicationProfile && publicationPreference === null && <p>No preference saved. You can choose when you first backtest.</p>}
+          </section>
+        </section> : view === "Advanced setup" ? <section className="kq-advanced">
+          <h2>ChatGPT setup</h2>
+          <div className="kq-tools"><a href={chatgptPluginUrl} target="_blank" rel="noreferrer" onClick={() => { if (chatgptPluginUrl === chatgptSetupUrl) void copyServer(); }}>{paired ? "Reconnect ChatGPT" : "Connect ChatGPT"}</a>
+          <button type="button" onClick={() => void copyServer()}>Copy server URL</button>
+          <button type="button" onClick={async()=>{try {await navigator.clipboard.writeText(strategyStarterPrompt);setNotice("Starter prompt copied. Paste it into ChatGPT.");} catch {setNotice(strategyStarterPrompt);}}}>Copy starter prompt</button></div>
+          <code className="kq-server-url">{serverUrl}</code>
+          {notice && <p role="status">{notice}</p>}
           <h2>Research mode</h2>
           <div className="kq-tools">
             {["Rules", ...(ai ? ["Gemini Nano"] : []), ...(paired ? ["MCP"] : [])].map(mode =>
@@ -261,14 +279,7 @@ export function Workspace() {
               <code>node scripts/strategy-client.mjs --openai-next</code>.
             </p>
 
-          <h2>Leaderboard sharing</h2>
-          <div className="kq-tools">
-            <button type="button" disabled={busy || !publicationProfile} aria-pressed={publicationPreference === true} onClick={() => savePublicationPreference(publicationProfile, true)}>Automatic</button>
-            <button type="button" disabled={busy || !publicationProfile} aria-pressed={publicationPreference === false} onClick={() => savePublicationPreference(publicationProfile, false)}>Private</button>
-          </div>
-          <p>Only qualified aggregate performance summaries (including month-end values, annual returns and modeled total costs) are shared. This preference applies to future browser submissions.</p>
-          <h2>Backtest assumptions</h2>
-          <table className="kq-pairs"><tbody>{[["Period","2018–24"],["Universe","US 10 · retrospective"],["Initial capital","$10,000"],["Direction","Long only"],["Fees","Moomoo MY"],["Slippage","5 bps per side"],["Returns","Price only"],["Daily limit","8 runs"],["History","180-day browser cookie"]].map(([k,v])=><tr key={k}><th>{k}</th><td>{v}</td></tr>)}</tbody></table>
+          {paired && <button type="button" disabled={busy} onClick={() => run("revoke")}>Revoke connection</button>}
         </section> : <>
         {connection && <p role="alert">{connection}</p>}
         {jobs === null && !connection && (
@@ -404,7 +415,7 @@ export function Workspace() {
             </p>
           )}
           <div className="kq-line">
-            <button type="button" disabled={busy} onClick={() => {router.push("/strategies/settings"); setError("");}}>
+            <button type="button" disabled={busy} onClick={() => {router.push(provider === "Rules" ? "/strategies/settings" : "/strategies/advanced"); setError("");}}>
               {provider === "Rules" ? (paired ? "AI connected" : "Connect AI") : provider === "MCP" ? "External AI" : provider}
             </button>
             <button aria-label={provider === "Rules" ? "Backtest" : undefined} className="kq-send" disabled={!jobs || !prompt.trim() || busy || running || thread.length >= 6}>
