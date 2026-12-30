@@ -30,6 +30,7 @@ async function api(body?: object) {
   return data;
 }
 const serverUrl = "https://kanz-quant.vercel.app/mcp";
+const claudeSetupUrl = "https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=KanzQuant&connectorUrl=" + encodeURIComponent(serverUrl);
 const chatgptSetupUrl = "https://chatgpt.com/plugins";
 function pluginLink() {
   try {
@@ -88,7 +89,7 @@ export function Workspace() {
         setPublicationProfile(profile);
         let preference: string | null = null;
         if (profile) try { preference = localStorage.getItem("kq-publication-v1:" + profile); } catch { /* Storage unavailable. */ }
-        setPublicationPreference(preference === "yes" ? true : preference === "no" ? false : null);
+        setPublicationPreference(preference === "no" ? false : true);
       }
     } catch {
       setConnection("Connection interrupted. Session updates will retry.");
@@ -142,9 +143,7 @@ export function Workspace() {
           setDraft(await propose(prompt, last?.plan));
           return;
         }
-        const publishIfQualified = publicationPreference ?? window.confirm(
-          "Include qualifying anonymous performance summaries in the KanzQuant leaderboard for future backtests in this browser? Includes month-end performance, annual returns and aggregate modeled costs. Rules, prompts and trades stay private. Choose Cancel to keep future research private."
-        );
+        const publishIfQualified = publicationPreference !== false;
         const data = await api({
           action: provider === "MCP" ? "route" : action,
           id: crypto.randomUUID(),
@@ -226,24 +225,26 @@ export function Workspace() {
             <div className="kq-settings-row">
               <div>
                 <h2>Leaderboard publication</h2>
-                <p>Automatically share qualifying performance summaries from future browser backtests. Rules and trades stay private.</p>
+                <p>On by default for new browser backtests. Only qualifying performance summaries are public; rules and trades stay private. Switch off to keep future browser results private.</p>
                 <p>ChatGPT's publication preference is set when connecting.</p>
               </div>
               <label className="kq-switch">
-                <input type="checkbox" role="switch" aria-label="Automatically publish qualifying browser backtests" checked={publicationPreference === true}
+                <input type="checkbox" role="switch" aria-label="Automatically publish qualifying browser backtests" checked={publicationPreference !== false}
                   disabled={busy || !publicationProfile || !!connection} onChange={e=>savePublicationPreference(publicationProfile,e.target.checked)} />
                 <span aria-hidden="true"/>
               </label>
             </div>
             {!publicationProfile && jobs !== null && !connection && <p>Connect or run a backtest to set your preference.</p>}
-            {publicationProfile && publicationPreference === null && <p>No preference saved. You can choose when you first backtest.</p>}
+            
           </section>
         </section> : view === "Advanced setup" ? <section className="kq-advanced">
-          <h2>ChatGPT setup</h2>
-          <div className="kq-tools"><a href={chatgptPluginUrl} target="_blank" rel="noreferrer" onClick={() => { if (chatgptPluginUrl === chatgptSetupUrl) void copyServer(); }}>{paired ? "Reconnect ChatGPT" : "Connect ChatGPT"}</a>
+          <h2>AI connections</h2>
+          <p>ChatGPT and Claude use the same KanzQuant server. A new connection replaces your current 24-hour agent connection.</p>
+          <div className="kq-tools"><a href={claudeSetupUrl} target="_blank" rel="noreferrer">Connect Claude</a><a href={chatgptPluginUrl} target="_blank" rel="noreferrer" onClick={() => { if (chatgptPluginUrl === chatgptSetupUrl) void copyServer(); }}>{paired ? "Reconnect ChatGPT" : "Connect ChatGPT"}</a>
           <button type="button" onClick={() => void copyServer()}>Copy server URL</button>
           <button type="button" onClick={async()=>{try {await navigator.clipboard.writeText(strategyStarterPrompt);setNotice("Starter prompt copied. Paste it into ChatGPT.");} catch {setNotice(strategyStarterPrompt);}}}>Copy starter prompt</button></div>
           <code className="kq-server-url">{serverUrl}</code>
+          <p>In Claude, add the prefilled KanzQuant custom connector, select Claude’s OAuth client (CIMD) and authorize. Enable the connector in a chat.</p>
           {notice && <p role="status">{notice}</p>}
           <h2>Research mode</h2>
           <div className="kq-tools">
