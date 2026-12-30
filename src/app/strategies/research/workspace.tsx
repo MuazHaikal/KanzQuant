@@ -209,9 +209,8 @@ export function Workspace() {
             </div>
             {paired && !connection && <p>A new connection replaces the current one. Connections expire after 24 hours.</p>}
             <AIProviderPicker mode="connect" chatgptUrl={chatgptPluginUrl}
-              onChatGPT={() => { if (chatgptPluginUrl === chatgptSetupUrl) void copyServer(); }} />
-            {notice && <p role="status">{notice}</p>}
-          </section>
+              chatgptNeedsSetup={chatgptPluginUrl === chatgptSetupUrl} />
+            </section>
           <section className="kq-settings-section">
             <div className="kq-settings-row">
               <div>

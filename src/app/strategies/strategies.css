@@ -419,10 +419,11 @@
 .kqs .kq-ai-select { position:relative; flex:0 1 164px; min-width:130px; }
 .kqs .kq-ai-select select { appearance:none; width:100%; max-width:none; min-height:36px; padding:5px 28px 5px 10px; border-radius:6px; font-size:13px; cursor:pointer; }
 .kqs .kq-ai-select svg { position:absolute; right:9px; top:50%; transform:translateY(-50%); pointer-events:none; color:var(--muted); }
-.kqs .kq-ai-picker .kq-connect-action { min-height:36px; padding:5px 12px; }
-.kqs .kq-ai-picker .kq-connect-action:hover { text-decoration:none; opacity:.85; }
-.kqs .kq-ai-picker .kq-connect-action:disabled { background:var(--hover); color:var(--muted); opacity:1; }
-.kqs .kq-ai-copy textarea { width:100%; padding:8px; color:var(--text); background:var(--panel); border:1px solid var(--line); border-radius:6px; font:inherit; }
+.kqs .kq-ai-status{color:var(--muted);font-size:12px;}
+.kqs .kq-ai-fallback{flex-basis:100%;min-width:0;}
+.kqs .kq-ai-fallback code{display:block;margin:8px 0;overflow-wrap:anywhere;}
+.kqs .kq-ai-fallback a{display:inline-block;margin-top:4px;}
+.kqs .kq-ai-fallback textarea{width:100%;padding:8px;color:var(--text);background:var(--panel);border:1px solid var(--line);border-radius:6px;font:inherit;}
 @media (max-width:700px) {
   .kqs .kq-ai-select select { font-size:16px; }
 }
