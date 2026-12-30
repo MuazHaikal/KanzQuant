@@ -142,7 +142,7 @@ export function Workspace() {
           return;
         }
         const publishIfQualified = publicationPreference ?? window.confirm(
-          "Include qualifying anonymous performance summaries in the KanzQuant leaderboard for future backtests in this browser? Rules, prompts and trades stay private. Choose Cancel to keep future research private."
+          "Include qualifying anonymous performance summaries in the KanzQuant leaderboard for future backtests in this browser? Includes month-end performance, annual returns and aggregate modeled costs. Rules, prompts and trades stay private. Choose Cancel to keep future research private."
         );
         const data = await api({
           action: provider === "MCP" ? "route" : action,
@@ -264,7 +264,7 @@ export function Workspace() {
             <button type="button" disabled={busy || !publicationProfile} aria-pressed={publicationPreference === true} onClick={() => savePublicationPreference(publicationProfile, true)}>Automatic</button>
             <button type="button" disabled={busy || !publicationProfile} aria-pressed={publicationPreference === false} onClick={() => savePublicationPreference(publicationProfile, false)}>Private</button>
           </div>
-          <p>Only qualified anonymous performance summaries are shared. This preference applies to future browser submissions.</p>
+          <p>Only qualified aggregate performance summaries (including month-end values, annual returns and modeled total costs) are shared. This preference applies to future browser submissions.</p>
           <h2>Backtest assumptions</h2>
           <table className="kq-pairs"><tbody>{[["Period","2018–24"],["Universe","US 10 · retrospective"],["Initial capital","$10,000"],["Direction","Long only"],["Fees","Moomoo MY"],["Slippage","5 bps per side"],["Returns","Price only"],["Daily limit","8 runs"],["History","180-day browser cookie"]].map(([k,v])=><tr key={k}><th>{k}</th><td>{v}</td></tr>)}</tbody></table>
         </section> : <>

@@ -2,13 +2,14 @@ import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { PageHeader } from "@/components/page-header";
-import { cookieName, loadReport, browserOwner, loadPublishedSummary } from "@/lib/strategies/store";
+import { cookieName, loadReport, browserOwner, loadPublishedPerformance } from "@/lib/strategies/store";
 import { googleCustomerCookie } from "@/lib/strategies/google-account";
 import { num, pct } from "@/lib/strategies/spec";
 import { total } from "@/lib/strategies/cost";
 import { MetricsRow, title, cadence, tone } from "../../display";
 import { ArrowLeft } from "lucide-react";
 import { Chart } from "../../[id]/chart";
+import { PublicPerformance } from "./public-performance";
 import { Trades } from "../../[id]/trades";
 export const metadata = { title: "Strategy report | KanzQuant", robots: { index: false } };
 export default async function Strategy({ params }: { params: Promise<{ id: string }> }) {
@@ -16,16 +17,17 @@ export default async function Strategy({ params }: { params: Promise<{ id: strin
   const jar = await cookies();
   const row = await loadReport(id, await browserOwner(jar.get(googleCustomerCookie)?.value,jar.get(cookieName)?.value));
   if (!row) {
-    const summary = await loadPublishedSummary(id);
+    const summary = await loadPublishedPerformance(id);
     if (!summary) notFound();
     return <article className="kq-report">
-      <Link href="/strategies/leaderboard">Leaderboard</Link>
+      <nav className="kq-secondary" aria-label="Strategy navigation"><Link href="/strategies/leaderboard"><ArrowLeft size={15}/> Leaderboard</Link></nav>
       <PageHeader title={summary.name} updatedAt={summary.finished}/>
       <p>Contributor: {summary.contributor} · 2022–24 validation · US 10 (retrospective) · Historical backtest, after costs</p>
       <MetricsRow m={summary.metrics}/>
       <p>{summary.closedTrades} closed validation trades · {summary.sessions} daily returns</p>
+      {summary.performance && <PublicPerformance performance={summary.performance}/> }
       <p>Repeated trials and survivor selection limit interpretation; not independently validated or Shariah-screened.</p>
-      <p>Strategy rules and trades are private. Paid strategy reuse is not yet available.</p>
+      <p>Strategy rules and individual trades remain private.</p>
       <Link href="/strategies/methodology">Methodology</Link>
     </article>;
   }

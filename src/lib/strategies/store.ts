@@ -2,6 +2,7 @@ import { neon } from "@neondatabase/serverless";
 import { createHash, randomBytes } from "node:crypto";
 import { dataset, Invalid, specification, type Job, type Plan } from "./spec.ts";
 import type { Report } from "./engine.ts";
+import { publicPerformance, type PublicPerformanceInput } from "./public-performance.ts";
 import type { Evaluation } from "./evaluation.ts";
 import { customerSessionOwner } from "./google-account.ts";
 import { MIN_SHARPE, MIN_TRADES, MIN_SESSIONS, VALIDATION_FROM, VALIDATION_TO, AGGREGATE_PUBLICATION_FROM } from "./publication.ts";
@@ -83,11 +84,25 @@ export type Listing = {
   metrics: Pick<NonNullable<Job["metrics"]>, "cagr" | "mdd" | "sharpe">;
   closedTrades: number; sessions: number; cohort: string; stage: string;
 };
-async function publishedSummaries(id: string | null = null) {
+async function publishedSummaries(id: string | null = null, withPerformance = false) {
   if (!process.env.DATABASE_URL) return [];
   // Public, derived research statistics only. This is not a rights or commercial clearance record.
   // Select one release per exact plan; previously private studies are excluded.
-  return await db()`select id,name,contributor,start,"end",universe,finished,metrics,"closedTrades",sessions,cohort,stage
+  return await db()`select id,name,contributor,start,"end",universe,finished,metrics,"closedTrades",sessions,cohort,stage,
+    case when ${withPerformance}::boolean then (
+      select jsonb_build_object(
+        'points',jsonb_agg(jsonb_build_object('date',p.day,'net',p.net,'benchmark',p.benchmark) order by p.day),
+        'startCosts',max(p.costs) filter(where p.day=released.start),
+        'endCosts',max(p.costs) filter(where p.day=released."end"))
+      from (
+        select distinct on (left(v->>'date',7)) v->>'date' as day,
+          (v->>'net')::numeric as net,(v->>'benchmark')::numeric as benchmark,
+          (v->>'gross')::numeric-(v->>'net')::numeric as costs
+        from strategy.jobs a cross join lateral jsonb_array_elements(a.report->'curve') v
+        where a.id=released.id and v->>'date' between released.start and released."end"
+        order by left(v->>'date',7),v->>'date' desc
+      ) p
+    ) end as performance
     from (
       select distinct on (j.dataset,j.plan)
         j.id,case when j.plan->>'signal'='annual_winner' then 'Annual Winners'
@@ -111,10 +126,22 @@ async function publishedSummaries(id: string | null = null) {
       order by j.dataset,j.plan,j.consent_at,j.id
     ) released
     where (${id}::uuid is null or id=${id}::uuid)
-    order by (metrics->>'sharpe')::numeric desc,id limit 200` as Listing[];
+    order by (metrics->>'sharpe')::numeric desc,id limit 200` as (Listing & {performance: PublicPerformanceInput | null})[];
 }
-export async function listings() { return publishedSummaries(); }
+function summaryOnly(row: Listing & {performance: PublicPerformanceInput | null}): Listing {
+  const {performance, ...summary}=row;
+  void performance;
+  return summary;
+}
+export async function listings() { return (await publishedSummaries()).map(summaryOnly); }
 export async function loadPublishedSummary(id: string) {
   if (!uuid(id)) return null;
-  return (await publishedSummaries(id))[0] ?? null;
+  const row=(await publishedSummaries(id))[0];
+  return row ? summaryOnly(row) : null;
+}
+export async function loadPublishedPerformance(id: string) {
+  if (!uuid(id)) return null;
+  const row=(await publishedSummaries(id,true))[0];
+  if (!row) return null;
+  return {...summaryOnly(row),performance:publicPerformance(row.performance,row.start,row.end)};
 }

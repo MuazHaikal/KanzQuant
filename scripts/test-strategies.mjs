@@ -227,3 +227,24 @@ test("public contributor pseudonyms are normalised and constrained", () => {
   assert.equal(normalizeContributorName(" Azkal "), "azkal");
   for (const invalid of [null, 123, "", "ab", "a".repeat(25), "name@example.com", "<script>", "hello world", "admin", "Anonymous"]) assert.equal(normalizeContributorName(invalid), null);
 });
+
+test("public report rebases validation only and excludes private fields", async () => {
+  const {publicPerformance}=await import("../src/lib/strategies/public-performance.ts");
+  const points=Array.from({length:37},(_,i)=>{
+    const date=new Date(Date.UTC(2022, i, 0)).toISOString().slice(0,10);
+    return {date,net:20000+i*1000,benchmark:15000+i*500,ticker:"PRIVATE",gross:999999};
+  });
+  const input={points,startCosts:200,endCosts:600};
+  const summary=publicPerformance(input,"2021-12-31","2024-12-31");
+  assert.ok(summary);
+  assert.equal(summary.curve.length,37);
+  assert.deepEqual(summary.curve[0],{date:"2021-12-31",net:10000,benchmark:10000});
+  assert.equal(summary.curve.at(-1).net,28000);
+  assert.equal(summary.costs,200);
+  assert.deepEqual(summary.annual.map(a=>a.year),["2022","2023","2024"]);
+  assert.ok(Math.abs(summary.annual[0].net-.6)<1e-10);
+  assert.ok(Math.abs(summary.annual.reduce((v,a)=>v*(1+a.net),1)-1-summary.totalReturn)<1e-10);
+  assert.ok(!JSON.stringify(summary).includes("PRIVATE"));
+  assert.equal(publicPerformance({...input,points:points.slice(1)},"2021-12-31","2024-12-31"),null);
+  assert.equal(publicPerformance({...input,endCosts:null},"2021-12-31","2024-12-31"),null);
+});
