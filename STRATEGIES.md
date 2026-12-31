@@ -109,3 +109,5 @@ Set server-only production `KQ_REVIEW_PASSWORD_HASH` to the SHA-256 hex digest o
 
 
 OpenAI submission OAuth: the observed review-portal CIMD client and matching callback are explicitly allowlisted; that pair alone supports a longer opaque state and omitted resource indicator for the single MCP resource. PKCE, exact redirect and client binding, metadata verification, and informed consent remain mandatory.
+
+OAuth consent forms now use a separate bounded host-only cookie per random form nonce, with a server-checked ten-minute lifetime. Completing one form clears only its cookie; normal and reviewer forms cannot overwrite one another. Explicit foreign Origin/Fetch Metadata is denied; when both headers are absent, an exact same-origin Referer is required. Failures log only fixed categories, not secrets. Restart any form opened before the change.

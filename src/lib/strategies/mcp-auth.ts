@@ -73,22 +73,53 @@ export function serverMetadata() {
   };
 }
 
-export const consentCookie = "__Host-kq-oauth-consent";
+// Each displayed form has an independent host-only cookie. A second OAuth popup
+// must not replace the first popup's consent; no database or identity change is needed.
+export const consentCookiePrefix = "__Host-kq-oauth-consent-";
+export const consentCookieMaxAge = 600;
+export const consentCookieLimit = 8;
 type ConsentBinding = NonNullable<ReturnType<typeof authorization>>;
-const consentDigest = (a: ConsentBinding, nonce: string) =>
-  digest(JSON.stringify(["publication-v3", a.state, a.challenge, a.clientId, a.redirectUri, nonce]));
-export function makeConsent(a: ConsentBinding) {
-  const nonce = randomBytes(32).toString("hex");
-  return { nonce, cookie: consentDigest(a, nonce) };
+const validNonce = (nonce: string) => /^[a-f0-9]{64}$/.test(nonce);
+export function consentCookieName(nonce: string) {
+  return validNonce(nonce) ? consentCookiePrefix + nonce : null;
 }
-export function checkConsent(p: URLSearchParams, cookie: string | undefined, origin: string | null, fetchSite: string | null) {
-  // Browser navigation can omit or serialize Origin as null under strict privacy policies.
-  // Only a same-origin navigation with the independently bound consent cookie is eligible.
-  if (origin !== issuer && !((origin === null || origin === "null") && fetchSite === "same-origin")) return false;
+const consentDigest = (a: ConsentBinding, nonce: string, expires: number) =>
+  digest(JSON.stringify(["publication-v4", a.state, a.challenge, a.clientId, a.redirectUri, nonce, expires]));
+export function makeConsent(a: ConsentBinding, now = Date.now()) {
+  const nonce = randomBytes(32).toString("hex");
+  const expires = Math.floor(now / 1000) + consentCookieMaxAge;
+  return { nonce, name: consentCookieName(nonce)!, cookie: expires + "." + consentDigest(a, nonce, expires) };
+}
+export function olderConsentCookies(cookies: ReadonlyArray<{name: string; value: string}>) {
+  // Bound browser header growth; only expire our own per-attempt cookies.
+  const active = cookies.filter(c => c.name.startsWith(consentCookiePrefix) && validNonce(c.name.slice(consentCookiePrefix.length)));
+  return active.sort((a, b) => Number(a.value.split(".")[0]) - Number(b.value.split(".")[0]))
+    .slice(0, Math.max(0, active.length - consentCookieLimit + 1)).map(c => c.name);
+}
+function sameOriginConsent(origin: string | null, fetchSite: string | null, referer: string | null) {
   if (fetchSite && fetchSite !== "same-origin") return false;
+  if (origin === issuer) return true;
+  if (origin !== null && origin !== "null") return false;
+  if (fetchSite === "same-origin") return true;
+  // Older/privacy browsers may omit both headers. A browser-supplied exact
+  // same-origin Referer is the fallback; a missing or foreign Referer fails closed.
+  try { return referer !== null && new URL(referer).origin === issuer; }
+  catch { return false; }
+}
+export function consentFailure(p: URLSearchParams, cookie: string | undefined, origin: string | null, fetchSite: string | null, referer: string | null = null, now = Date.now()) {
   const a = authorization(p), nonce = p.get("consent_nonce") ?? "";
-  return Boolean(a && /^[a-f0-9]{64}$/.test(nonce) && p.getAll("consent_nonce").length === 1 &&
-    cookie && consentDigest(a, nonce) === cookie);
+  if (!a || !validNonce(nonce) || p.getAll("consent_nonce").length !== 1) return "invalid-form";
+  if (!sameOriginConsent(origin, fetchSite, referer)) return "invalid-origin";
+  if (!cookie) return "missing-cookie";
+  const match = /^(\d{1,12})\.([a-f0-9]{64})$/.exec(cookie);
+  if (!match) return "invalid-binding";
+  const expires = Number(match[1]), seconds = Math.floor(now / 1000);
+  if (expires <= seconds || expires > seconds + consentCookieMaxAge) return "expired-cookie";
+  if (consentDigest(a, nonce, expires) !== match[2]) return "invalid-binding";
+  return null;
+}
+export function checkConsent(p: URLSearchParams, cookie: string | undefined, origin: string | null, fetchSite: string | null, referer: string | null = null, now = Date.now()) {
+  return consentFailure(p, cookie, origin, fetchSite, referer, now) === null;
 }
 
 // The new prefix is issued only from the browser's informed OAuth consent. The full token is hashed in storage.
