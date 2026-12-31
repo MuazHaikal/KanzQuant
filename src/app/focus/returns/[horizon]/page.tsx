@@ -4,11 +4,11 @@ import { notFound } from "next/navigation";
 import { FocusShell } from "@/components/focus-shell";
 import { Distribution,Metrics,Outcomes,Heat,number } from "@/components/focus-panels";
 import { Panel,MethodologyDisclosure } from "@/components/ui";
-import { getFocusData } from "@/lib/focus-data";
+import { getFocusSnapshot } from "@/lib/focus-data";
 import { isHorizon,horizons,stats } from "@/lib/focus-math";
 export default async function ReturnsPage({params}:{params:Promise<{horizon:string}>}){
  const {horizon}=await params;if(!isHorizon(horizon))notFound();
- const {snapshot:data}=await getFocusData(),rows=data.neighbours.map(r=>({...r,value:r.returns.SPX?.[horizon]??null})),available=rows.filter(r=>r.value!==null),s=stats(available.map(r=>r.value!));
+ const data=await getFocusSnapshot(),rows=data.neighbours.map(r=>({...r,value:r.returns.SPX?.[horizon]??null})),available=rows.filter(r=>r.value!==null),s=stats(available.map(r=>r.value!));
  const sorted=[...available].sort((a,b)=>a.value!-b.value!);
  return <FocusShell title={"Conditional returns / "+horizon.toUpperCase()} updatedAt={data.updated_at} status={["S&P 500 · price returns","N="+s.n,"Historical analogues"]}>
  <div className="guided-next"><Link href={guidedLink(observedConditions(data)[0])}>EXPLORE HISTORICAL EVIDENCE →</Link></div>

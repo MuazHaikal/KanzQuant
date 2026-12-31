@@ -4,11 +4,11 @@ import { MarketChart } from "@/components/market-chart";
 import { getMarketWindow } from "@/lib/market-data";
 import { Panel,MethodologyDisclosure } from "@/components/ui";
 import { Metrics,number,Heat } from "@/components/focus-panels";
-import { getFocusData } from "@/lib/focus-data";
+import { getFocusSnapshot } from "@/lib/focus-data";
 import { axis,factors } from "@/lib/focus-math";
 import { regimeColor } from "@/lib/research-data";
 export default async function RegimePage(){
- const [{snapshot:data},market]=await Promise.all([getFocusData(),getMarketWindow()]),history=data.regime_history;
+ const [data,market]=await Promise.all([getFocusSnapshot(),getMarketWindow()]),history=data.regime_history;
  const runs:{label:string;start:string;end:string;months:number}[]=[];
  for(const row of history){const last=runs.at(-1);if(last?.label===row.label){last.end=row.date;last.months++;}else runs.push({label:row.label,start:row.date,end:row.date,months:1});}
  const vectors=new Map(data.state_vectors?.map(v=>[v.date,v.values]));

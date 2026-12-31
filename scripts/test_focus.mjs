@@ -26,6 +26,8 @@ const isolated={};const testEnv={KANZQUANT_DATA_MODE:"demo"};
 vm.runInNewContext(focusCompiled,{exports:isolated,process:{env:testEnv},require(name){
  if(name==="server-only")return {};
  if(name==="react")return {cache:fn=>fn};
+ if(name==="next/cache")return {unstable_cache:fn=>fn};
+ if(name==="./market-math")return {assets:["SPX","GLD","IEF","NDX","USO","UUP"]};
  if(name==="./data-update")return updateExports;
  if(name==="./research-data")return {getResearchSnapshot:async()=>({state_vectors:[]})};
  if(name==="@neondatabase/serverless")return {neon:()=>{throw new Error("Unexpected database call");}};
