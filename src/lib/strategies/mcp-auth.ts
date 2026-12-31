@@ -18,7 +18,7 @@ export function authorization(p: URLSearchParams) {
   const read = (name: string) => p.getAll(name).length === 1 ? p.get(name)! : "";
   const state = read("state"), challenge = read("code_challenge");
   const clientId = read("client_id"), redirectUri = read("redirect_uri");
-  if (trustedClients[clientId] !== redirectUri ||
+  if (!Object.hasOwn(trustedClients, clientId) || trustedClients[clientId] !== redirectUri ||
       read("response_type") !== "code" || read("code_challenge_method") !== "S256" ||
       !/^[A-Za-z0-9_-]{43}$/.test(challenge) || !state || state.length > 512 ||
       read("resource") !== resource || (p.has("scope") && read("scope") !== scope)) return null;
@@ -28,7 +28,7 @@ export function authorization(p: URLSearchParams) {
 export async function verifyClient(clientId = client, redirectUri = callback) {
   // Only explicitly allowlisted ChatGPT and Claude client metadata URLs may be fetched.
   try {
-    if (trustedClients[clientId] !== redirectUri) return false;
+    if (!Object.hasOwn(trustedClients, clientId) || trustedClients[clientId] !== redirectUri) return false;
     const r = await fetch(clientId, { redirect: "error", signal: AbortSignal.timeout(5000), cache: "no-store" });
     if (!r.ok) return false;
     const metadata = await r.json();
@@ -37,15 +37,18 @@ export async function verifyClient(clientId = client, redirectUri = callback) {
       (Array.isArray(metadata.token_endpoint_auth_methods_supported) && metadata.token_endpoint_auth_methods_supported.includes("none")));
   } catch { return false; }
 }
-export function issueCode(challenge: string, automaticPublication = false) {
-  return (automaticPublication ? "kqcp_" : "kqc_") + challenge + "." + randomBytes(32).toString("base64url");
+const clientBinding = (clientId: string, redirectUri: string) => pkce(JSON.stringify([clientId, redirectUri]));
+export function issueCode(challenge: string, automaticPublication = false, clientId = client, redirectUri = callback) {
+  if (!Object.hasOwn(trustedClients, clientId) || trustedClients[clientId] !== redirectUri) throw new Error("Unsupported OAuth client.");
+  return (automaticPublication ? "kqcp_" : "kqc_") + challenge + "." + clientBinding(clientId, redirectUri) + "." + randomBytes(32).toString("base64url");
 }
 export function exchangeCode(p: URLSearchParams) {
   const read = (name: string) => p.getAll(name).length === 1 ? p.get(name)! : "";
   const code = read("code"), verifier = read("code_verifier");
-  const match = /^kqcp?_([A-Za-z0-9_-]{43})\.[A-Za-z0-9_-]{43}$/.exec(code);
+  const match = /^kqcp?_([A-Za-z0-9_-]{43})\.([A-Za-z0-9_-]{43})\.[A-Za-z0-9_-]{43}$/.exec(code);
+  const clientId = read("client_id"), redirectUri = read("redirect_uri");
   if (!match || !/^[A-Za-z0-9._~-]{43,128}$/.test(verifier) || pkce(verifier) !== match[1] ||
-      read("grant_type") !== "authorization_code" || trustedClients[read("client_id")] !== read("redirect_uri") || read("resource") !== resource) return null;
+      read("grant_type") !== "authorization_code" || !Object.hasOwn(trustedClients, clientId) || trustedClients[clientId] !== redirectUri || match[2] !== clientBinding(clientId, redirectUri) || read("resource") !== resource) return null;
   return code;
 }
 export function resourceMetadata() {
@@ -63,9 +66,10 @@ export function serverMetadata() {
 }
 
 export const consentCookie = "__Host-kq-oauth-consent";
-const consentDigest = (a: { state: string; challenge: string }, nonce: string) =>
-  digest(JSON.stringify(["publication-v2", a.state, a.challenge, nonce]));
-export function makeConsent(a: { state: string; challenge: string }) {
+type ConsentBinding = NonNullable<ReturnType<typeof authorization>>;
+const consentDigest = (a: ConsentBinding, nonce: string) =>
+  digest(JSON.stringify(["publication-v3", a.state, a.challenge, a.clientId, a.redirectUri, nonce]));
+export function makeConsent(a: ConsentBinding) {
   const nonce = randomBytes(32).toString("hex");
   return { nonce, cookie: consentDigest(a, nonce) };
 }

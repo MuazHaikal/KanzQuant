@@ -1,11 +1,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { authorization, callback, client, exchangeCode, issueCode, issuer, pkce, resource, serverMetadata, resourceMetadata, verifyClient, makeConsent, checkConsent, automaticPublicationToken, publicationAccessToken } from "../src/lib/strategies/mcp-auth.ts";
+import { createHash } from "node:crypto";
+import { reviewerLoginEnabled, verifyReviewerLogin, reviewerUsername } from "../src/lib/strategies/reviewer-auth.ts";
+import { authorization, callback, client, claudeClient, claudeCallback, exchangeCode, issueCode, issuer, pkce, resource, serverMetadata, resourceMetadata, verifyClient, makeConsent, checkConsent, automaticPublicationToken, publicationAccessToken } from "../src/lib/strategies/mcp-auth.ts";
 import { researchTools } from "../src/lib/strategies/mcp-tools.ts";
 const verifier = "a".repeat(43), challenge = pkce(verifier);
 const params = new URLSearchParams({client_id: client, redirect_uri: callback, response_type:"code", code_challenge:challenge, code_challenge_method:"S256", state:"opaque", resource, scope:"research"});
 test("authorization only allows documented client, exact redirect, S256 and resource", () => {
-  assert.deepEqual(authorization(params), {state:"opaque", challenge});
+  assert.deepEqual(authorization(params), {state:"opaque", challenge, clientId:client, redirectUri:callback});
   for (const [k,v] of [["client_id","https://evil.test"],["redirect_uri",callback+"?bad"],["code_challenge_method","plain"],["resource",issuer],["scope","admin"],["state",""]]) {
     const p = new URLSearchParams(params); p.set(k,v);
     assert.equal(authorization(p), null);
@@ -17,6 +19,10 @@ test("code is bound to PKCE, resource, callback and client; bearer format differ
   assert.notEqual(code,issueCode(challenge));
   const p=new URLSearchParams({code, code_verifier:verifier, grant_type:"authorization_code", client_id:client, redirect_uri:callback, resource});
   assert.equal(exchangeCode(p),code);
+  const other = new URLSearchParams(p); other.set("client_id",claudeClient); other.set("redirect_uri",claudeCallback);
+  assert.equal(exchangeCode(other),null);
+  const claudeCode=issueCode(challenge,false,claudeClient,claudeCallback); other.set("code",claudeCode);
+  assert.equal(exchangeCode(other),claudeCode);
   for(const [k,v] of [["code_verifier","b".repeat(43)],["redirect_uri","https://evil.test"],["resource",issuer],["grant_type","refresh_token"],["code","kqm_"+"a".repeat(64)]]) {
     const modified=new URLSearchParams(p);modified.set(k,v);assert.equal(exchangeCode(modified),null);
   }
@@ -55,6 +61,8 @@ test("browser consent binds nonce to the OAuth request; null origin is only allo
   assert.equal(checkConsent(form,binding.cookie,"https://evil.test","cross-site"),false);
   assert.equal(checkConsent(form,binding.cookie,issuer,"cross-site"),false);
   assert.equal(checkConsent(form,undefined,issuer,"same-origin"),false);
+  const crossClient = new URLSearchParams(form); crossClient.set("client_id",claudeClient); crossClient.set("redirect_uri",claudeCallback);
+  assert.equal(checkConsent(crossClient,binding.cookie,issuer,"same-origin"),false);
   const altered = new URLSearchParams(form);altered.set("state","changed");
   assert.equal(checkConsent(altered,binding.cookie,issuer,"same-origin"),false);
   altered.set("state",a.state);altered.set("consent_nonce","a".repeat(64));
@@ -68,4 +76,15 @@ test("automatic publication must originate in new OAuth consent", () => {
   assert.equal(automaticPublicationToken(publicationAccessToken(old,secret)),false);
   assert.equal(automaticPublicationToken(publicationAccessToken(accepted,secret)),true);
   assert.equal(automaticPublicationToken("kqmp_invalid"),false);
+});
+
+test("reviewer credential is disabled without a valid configured hash and checks exact credentials", () => {
+  const example = "r".repeat(43), hash = createHash("sha256").update(example).digest("hex");
+  assert.equal(reviewerLoginEnabled(""),false);
+  assert.equal(reviewerLoginEnabled(hash),true);
+  assert.equal(verifyReviewerLogin(reviewerUsername,example,hash),true);
+  assert.equal(verifyReviewerLogin(reviewerUsername,example,""),false);
+  assert.equal(verifyReviewerLogin("another",example,hash),false);
+  assert.equal(verifyReviewerLogin(reviewerUsername,"s".repeat(43),hash),false);
+  assert.equal(verifyReviewerLogin(reviewerUsername,example+"x",hash),false);
 });
