@@ -34,7 +34,20 @@ export async function POST(req: NextRequest) {
   const body = await req.text();
   if (body.length > 8000) return error("Invalid consent request.");
   const params = new URLSearchParams(body), a = authorization(params);
-  if (!checkConsent(params, req.cookies.get(consentCookie)?.value, req.headers.get("origin"), req.headers.get("sec-fetch-site"))) return error("Consent session expired or invalid. Please restart the connection from ChatGPT.", 403);
+  const cookie = req.cookies.get(consentCookie)?.value;
+  const origin = req.headers.get("origin");
+  const fetchSite = req.headers.get("sec-fetch-site");
+  const consentAccepted = checkConsent(params, cookie, origin, fetchSite);
+  if (a?.clientId.startsWith("https://chatgpt.com/") && params.get("decision") === "deny") {
+    console.info("kanzquant-consent-diagnostic", JSON.stringify({
+      consentAccepted,
+      cookiePresent: Boolean(cookie),
+      formBindingValid: checkConsent(params, cookie, issuer, "same-origin"),
+      origin: origin === issuer ? "same-origin" : origin === null ? "missing" : origin === "null" ? "opaque" : "other",
+      fetchSite: fetchSite === null ? "missing" : fetchSite === "same-origin" ? "same-origin" : fetchSite === "same-site" ? "same-site" : fetchSite === "cross-site" ? "cross-site" : "other",
+    }));
+  }
+  if (!consentAccepted) return error("Consent session expired or invalid. Please restart the connection from ChatGPT.", 403);
   if (!a || !(await verifyClient(a.clientId, a.redirectUri))) return error("Unsupported AI authorization request.");
   const target = new URL(a.redirectUri);
   target.searchParams.set("state", a.state);
