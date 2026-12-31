@@ -90,13 +90,22 @@ export async function getSeriesDetail(externalId?: string): Promise<SeriesDetail
     return getSeries(externalId);
   }
   const sql = getSql();
-  const rows = await sql`SELECT s.id::text,s.external_id,s.name,s.short_name,s.category,s.frequency,
-      COALESCE(s.unit,'') AS unit,s.provider,s.updated_at::text,o.observed_at::text,o.value,max(o.ingested_at) OVER ()::text AS data_updated_at
-    FROM series s JOIN observations o ON o.series_id=s.id
-    WHERE s.external_id=COALESCE(${externalId ?? null},'CPIAUCSL') ORDER BY o.observed_at`;
-  if (!rows.length) throw new Error(`No database observations for ${externalId ?? "CPIAUCSL"}`);
-  const values = rows.map((row) => Number(row.value));
-  const points = rows.map((row) => ({ date: String(row.observed_at).slice(0, 10), value: Number(row.value) }));
+  const [first] = await sql`WITH points AS (
+      SELECT s.id,o.observed_at,o.value,o.ingested_at
+      FROM series s JOIN observations o ON o.series_id=s.id
+      WHERE s.external_id=COALESCE(${externalId ?? null},'CPIAUCSL')
+    )
+    SELECT s.id::text,s.external_id,s.name,s.short_name,s.category,s.frequency,
+      COALESCE(s.unit,'') AS unit,s.provider,s.updated_at::text,history.data_updated_at,history.observations
+    FROM (SELECT id FROM points ORDER BY observed_at,id LIMIT 1) first
+    JOIN series s USING (id)
+    CROSS JOIN (SELECT max(ingested_at)::text AS data_updated_at,
+      jsonb_agg(jsonb_build_array(observed_at::text,value::text) ORDER BY observed_at,id) AS observations
+      FROM points) history`;
+  if (!first) throw new Error(`No database observations for ${externalId ?? "CPIAUCSL"}`);
+  const points = (first.observations as [string, string | null][])
+    .map(([date, value]) => ({ date: date.slice(0, 10), value: Number(value) }));
+  const values = points.map(point => point.value);
   const latest = values.at(-1)!;
   const change = (periods: number) => values.length > periods ? (latest / values.at(-periods - 1)! - 1) * 100 : 0;
   const window = values.slice(0, -1);
@@ -104,7 +113,6 @@ export async function getSeriesDetail(externalId?: string): Promise<SeriesDetail
   const deviation = Math.sqrt(window.reduce((sum, value) => sum + (value - mean) ** 2, 0) / window.length) || 1;
   const zscore = (latest - mean) / deviation;
   const percentile = Math.round(values.filter((value) => value <= latest).length / values.length * 100);
-  const first = rows[0];
   return {
     id: String(first.id), externalId: String(first.external_id), name: String(first.name), shortName: String(first.short_name),
     category: String(first.category), frequency: String(first.frequency), unit: String(first.unit), provider: String(first.provider),

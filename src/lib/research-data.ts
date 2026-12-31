@@ -1,4 +1,5 @@
 import { neon } from "@neondatabase/serverless";
+import { unstable_cache } from "next/cache";
 
 export type Point = { date: string; value: number };
 export type FeatureDefinition = { key: string; source: string; transform: string; group: string; description: string };
@@ -42,8 +43,7 @@ function assertDatabaseSnapshot(value: unknown): ResearchSnapshot {
   return snapshot;
 }
 
-export async function getResearchSnapshot(): Promise<ResearchSnapshot> {
-  if (!isDatabaseMode()) return getDemoSnapshot();
+const readResearchSnapshot = unstable_cache(async (): Promise<ResearchSnapshot> => {
   const sql = getSql();
   const rows = await sql`SELECT rr.payload
     FROM research_results rr JOIN research_runs r ON r.id=rr.run_id
@@ -52,6 +52,10 @@ export async function getResearchSnapshot(): Promise<ResearchSnapshot> {
     ORDER BY r.completed_at DESC LIMIT 1`;
   if (!rows.length) throw new Error("No completed database research snapshot. Run npm run research.");
   return assertDatabaseSnapshot(rows[0].payload);
+}, ["public-macro-snapshot-v1"], { revalidate: 900 });
+
+export async function getResearchSnapshot(): Promise<ResearchSnapshot> {
+  return isDatabaseMode() ? readResearchSnapshot() : getDemoSnapshot();
 }
 
 // Global navigation only needs search labels, not historical vectors, prices or
@@ -61,6 +65,10 @@ export async function getResearchSearchIndex(): Promise<{ features: FeatureDefin
     const snapshot = await getDemoSnapshot();
     return { features: snapshot.features, dates: (snapshot.state_vectors ?? []).filter(v => v.date < snapshot.as_of).map(v => v.date) };
   }
+  return readResearchSearchIndex();
+}
+
+const readResearchSearchIndex = unstable_cache(async (): Promise<{ features: FeatureDefinition[]; dates: string[] }> => {
   const sql = getSql();
   const [row] = await sql`SELECT rr.payload->'features' AS features,
     COALESCE((SELECT jsonb_agg(v.value->>'date' ORDER BY v.ordinality)
@@ -74,7 +82,7 @@ export async function getResearchSearchIndex(): Promise<{ features: FeatureDefin
   // An isolated strategy pilot can have no macro dataset. Do not fabricate
   // historical search entries; research pages still require their own data.
   return { features: row?.features ?? [], dates: row?.dates ?? [] };
-}
+}, ["public-macro-search-index-v1"], { revalidate: 900 });
 
 export async function getResearchRuns(): Promise<ResearchRun[]> {
   if (!isDatabaseMode()) return [];

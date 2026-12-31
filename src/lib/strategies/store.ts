@@ -22,8 +22,8 @@ export async function agentOwner(auth: string) {
   const [row] = await db()`select id from strategy.owners where agent_hash=${digest} and agent_until>now()`;
   return row?.id as string | undefined;
 }
-export async function history(owner: string) {
-  return (await db()`select id,session,prompt,provider,status,created,finished,step,events,plan,metrics,review,robustness->'test' as validation,robustness->'trades' as validation_trades from strategy.jobs where owner=${owner} order by created desc limit 100`) as Job[];
+export async function history(owner: string, limit = 100) {
+  return (await db()`select id,session,prompt,provider,status,created,finished,step,events,plan,metrics,review,robustness->'test' as validation,robustness->'trades' as validation_trades from strategy.jobs where owner=${owner} order by created desc limit ${limit}`) as Job[];
 }
 export async function enqueue(
   owner: string,

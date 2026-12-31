@@ -2,10 +2,10 @@ import { after } from "next/server";
 import { normalizeContributorName } from "@/lib/strategies/contributor";
 import { challengeHeader, digest, issuer, noStore, automaticPublicationToken } from "@/lib/strategies/mcp-auth";
 import { researchTools, scopeResult, researchResultStatus } from "@/lib/strategies/mcp-tools";
-import { db, enqueue, history, loadReport, loadPublishedSummary, uuid } from "@/lib/strategies/store";
+import { db, enqueue, history, loadPublishedSummary, uuid } from "@/lib/strategies/store";
 import { annualPaperArguments, annualPaperReplay } from "@/lib/strategies/annual-paper";
 import { dataset, guard, Invalid, validate } from "@/lib/strategies/spec";
-import { work } from "@/lib/strategies/worker";
+import { workOnWeb as work } from "@/lib/strategies/web-worker";
 import { strategySubscription, publicCatalogue } from "@/lib/strategies/mcp-subscription";
 export const maxDuration = 60;
 const headers = { ...noStore, "X-Content-Type-Options": "nosniff" };
@@ -83,8 +83,7 @@ export async function POST(req: Request) {
       return output(id, annualPaperReplay(row.bars, a));
     }
     if (name === "research_history") {
-      const jobs = await history(owner);
-      return output(id, { inbox: profile.inbox, jobs: jobs.slice(0, 15) });
+      return output(id, { inbox: profile.inbox, jobs: await history(owner, 15) });
     }
     if (name === "submit_strategy") {
       if (!uuid(a.id) || !uuid(a.session) || typeof a.prompt !== "string") throw new Invalid("Expected UUID v4 request and session IDs and a prompt.");
@@ -107,10 +106,11 @@ export async function POST(req: Request) {
         if (job.status === "queued" || job.status === "running") after(() => work(a.id));
         return output(id, job);
       }
-      const row = await loadReport(a.id, owner);
+      const [row] = await db()`select metrics,robustness,review,stage,report->'costs' as costs,report->'spec' as spec
+        from strategy.jobs where owner=${owner} and id=${a.id} and status='completed'`;
       if (!row) return output(id, { error: "Report unavailable." }, true);
-      return output(id, { status: job.status, metrics: row.metrics, ...researchResultStatus(row.robustness, row.review, row.stage, !!(await loadPublishedSummary(a.id))), costs: row.report.costs,
-        spec: row.report.spec, report: issuer + "/strategies/report/" + a.id, scope: scopeResult.limits });
+      return output(id, { status: job.status, metrics: row.metrics, ...researchResultStatus(row.robustness, row.review, row.stage, !!(await loadPublishedSummary(a.id))), costs: row.costs,
+        spec: row.spec, report: issuer + "/strategies/report/" + a.id, scope: scopeResult.limits });
     }
     return fault(id, -32602, "Unknown tool");
   } catch (e) {

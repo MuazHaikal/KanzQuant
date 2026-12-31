@@ -11,7 +11,7 @@ import {
   uuid,
 } from "@/lib/strategies/store";
 import { guard, interpret, Invalid, validate } from "@/lib/strategies/spec";
-import { work } from "@/lib/strategies/worker";
+import { workOnWeb as work } from "@/lib/strategies/web-worker";
 import { publishQualified } from "@/lib/strategies/publication-store";
 import { googleCustomerCookie } from "@/lib/strategies/google-account";
 export const maxDuration = 60;

@@ -1,6 +1,5 @@
 """Recompute from persisted prices, with COPY publication; no Yahoo requests."""
 import json,sys
-from itertools import groupby
 from pathlib import Path
 import pandas as pd
 ROOT=Path(__file__).resolve().parents[1]
@@ -29,13 +28,21 @@ def main():
         for offset in range(0,len(instruments),32):
             chunk=instruments[offset:offset+32]
             conn.execute("SET LOCAL statement_timeout='120s'")
-            prices=conn.execute("SELECT i.symbol,observed_at,close,adjusted_close FROM market_observations m JOIN instruments i ON i.id=m.asset_id WHERE asset_id=ANY(%s) ORDER BY i.symbol,observed_at",([r["id"] for r in chunk],)).fetchall()
+            # Ordered arrays retain native prices and dates while avoiding repeated symbols and per-row wire overhead.
+            prices=conn.execute("""
+                SELECT i.id,i.symbol,
+                    array_agg(m.observed_at ORDER BY m.observed_at) AS dates,
+                    array_agg(m.close ORDER BY m.observed_at) AS closes,
+                    array_agg(m.adjusted_close ORDER BY m.observed_at) AS adjusted_closes
+                FROM market_observations m JOIN instruments i ON i.id=m.asset_id
+                WHERE m.asset_id=ANY(%s)
+                GROUP BY i.id,i.symbol ORDER BY i.symbol
+            """,([r["id"] for r in chunk],)).fetchall()
             conn.commit()
-            ids={r["symbol"]:r["id"] for r in chunk}
-            for symbol,group in groupby(prices,key=lambda r:r["symbol"]):
-                instrument=ids[symbol]
-                frame=pd.DataFrame(list(group)).set_index("observed_at")
-                frame.index=pd.to_datetime(frame.index)
+            for row in prices:
+                symbol,instrument=row["symbol"],row["id"]
+                frame=pd.DataFrame({"close":row["closes"],"adjusted_close":row["adjusted_closes"]},
+                                   index=pd.to_datetime(pd.Index(row["dates"],name="observed_at")))
                 frame=completed_prices(frame)
                 if frame.empty:continue
                 asof=frame.index[-1].date().isoformat()
