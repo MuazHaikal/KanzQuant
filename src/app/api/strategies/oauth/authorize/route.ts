@@ -10,7 +10,10 @@ const headers = { ...noStore, "Referrer-Policy": "strict-origin", "Content-Type"
   "X-Frame-Options": "DENY" };
 const esc = (s: string) => s.replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 function error(message: string, status = 400) { return new Response(message, { status, headers: noStore }); }
+// Never log passwords, OAuth state, request URLs, cookies, authorization codes or owner IDs.
+const oauthStage = (stage: string, started: number) => console.info("kanzquant-oauth-stage", stage, Math.round(performance.now() - started));
 
+export const maxDuration = 30;
 export async function GET(req: NextRequest) {
   const params = req.nextUrl.searchParams;
   const a = authorization(params);
@@ -45,7 +48,10 @@ export async function POST(req: NextRequest) {
     console.info("kanzquant-consent-rejected", failure ?? "invalid-form");
     return error("Consent session expired or invalid (" + (failure ?? "invalid-form") + "). Please restart the connection from ChatGPT.", 403);
   }
+  const started = performance.now();
+  oauthStage("consent-accepted", started);
   if (!a || !(await verifyClient(a.clientId, a.redirectUri))) return error("Unsupported AI authorization request.");
+  oauthStage("client-verified", started);
   const target = new URL(a.redirectUri);
   target.searchParams.set("state", a.state);
   target.searchParams.set("iss", issuer);
@@ -64,20 +70,30 @@ export async function POST(req: NextRequest) {
   const rawName = review ? "" : (params.get("contributor") ?? "");
   const contributor = rawName.trim() ? normalizeContributorName(rawName) : null;
   if (rawName.trim() && !contributor) return error("Choose a username with 3–24 letters, numbers or underscores.", 400);
+  let stage = "customer-lookup";
   try {
     // Bind ChatGPT to the recoverable Google account whenever the visitor is signed in.
     // Legacy anonymous research remains separate and never inherits a paid subscription.
-    const customer = await customerSessionOwner(req.cookies.get(googleCustomerCookie)?.value);
+    const customer = await customerSessionOwner(req.cookies.get(googleCustomerCookie)?.value, 8000);
+    oauthStage("customer-checked", started);
     if (review && customer) return error("Use a separate browser session for reviewer access.", 409);
     const existing = review ? null : (customer ?? ownerOf(req.cookies.get(cookieName)?.value));
     const secret = token(), owner = existing ?? hash(secret);
     const code = issueCode(a.challenge, !review && params.get("decision") === "allow", a.clientId, a.redirectUri);
-    const [saved] = await db()`insert into strategy.owners(id,agent_hash,agent_until,contributor_name) select ${owner},${digest(code)},now()+interval '5 minutes',${contributor} where exists(select from strategy.owners where id=${owner}) or (select count(*) from strategy.owners where created>now()-interval '24 hours')<200 on conflict(id) do update set agent_hash=excluded.agent_hash,agent_until=excluded.agent_until,inbox=null,aggregate_publication_default=false,contributor_name=coalesce(excluded.contributor_name,strategy.owners.contributor_name) returning id`;
+    stage = "workspace-write";
+    const [saved] = await db(12000)`insert into strategy.owners(id,agent_hash,agent_until,contributor_name) select ${owner},${digest(code)},now()+interval '5 minutes',${contributor} where exists(select from strategy.owners where id=${owner}) or (select count(*) from strategy.owners where created>now()-interval '24 hours')<200 on conflict(id) do update set agent_hash=excluded.agent_hash,agent_until=excluded.agent_until,inbox=null,aggregate_publication_default=false,contributor_name=coalesce(excluded.contributor_name,strategy.owners.contributor_name) returning id`;
+    oauthStage("workspace-saved", started);
     if (!saved) return error("Workspace limit reached.", 429);
     target.searchParams.set("code", code);
     const result = NextResponse.redirect(target, { status: 303, headers: noStore });
     result.cookies.set(cookieNameForConsent, "", { httpOnly: true, secure: true, sameSite: "lax", path: "/", maxAge: 0 });
     if (!existing) result.cookies.set(cookieName, secret, { httpOnly: true, sameSite: "lax", secure: true, path: "/", maxAge: review ? 86400 : 86400 * 180 });
+    oauthStage("redirect-ready", started);
     return result;
-  } catch (e) { if ((e as { code?: string })?.code === "23505") return error("That username is taken. Go back and choose another.", 409); return error("Research storage unavailable.", 503); }
+  } catch (e) {
+    const timedOut = e instanceof Error && (e.name === "TimeoutError" || e.name === "AbortError");
+    oauthStage(stage + (timedOut ? "-timeout" : "-failed"), started);
+    if ((e as { code?: string })?.code === "23505") return error("That username is taken. Go back and choose another.", 409);
+    return error(timedOut ? "Research service did not respond. Restart the connection from ChatGPT." : "Research storage unavailable.", 503);
+  }
 }

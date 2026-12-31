@@ -104,9 +104,9 @@ export async function establishCustomerSession(googleSubject: string) {
   if (!result[1]?.length) throw new Error("Unable to create sign-in session");
   return session;
 }
-export async function customerSessionOwner(session: string | undefined) {
+export async function customerSessionOwner(session: string | undefined, timeoutMs?: number) {
   if (!session || !/^[a-f0-9]{64}$/.test(session)) return null;
-  const sql = neon(process.env.DATABASE_URL!);
+  const sql = neon(process.env.DATABASE_URL!, timeoutMs ? { fetchOptions: { signal: AbortSignal.timeout(timeoutMs) } } : {});
   const [account] = await sql`select owner from strategy.customer_sessions where digest=${hash(session)} and expires_at>now()`;
   return typeof account?.owner === "string" ? account.owner : null;
 }

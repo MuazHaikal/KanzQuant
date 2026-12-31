@@ -6,7 +6,7 @@ import { publicPerformance, type PublicPerformanceInput } from "./public-perform
 import type { Evaluation } from "./evaluation.ts";
 import { customerSessionOwner } from "./google-account.ts";
 import { MIN_SHARPE, MIN_TRADES, MIN_SESSIONS, VALIDATION_FROM, VALIDATION_TO, AGGREGATE_PUBLICATION_FROM } from "./publication.ts";
-export const db = () => neon(process.env.DATABASE_URL!);
+export const db = (timeoutMs?: number) => neon(process.env.DATABASE_URL!, timeoutMs ? { fetchOptions: { signal: AbortSignal.timeout(timeoutMs) } } : {});
 export const token = () => randomBytes(32).toString("hex");
 export const hash = (t: string) => createHash("sha256").update(t).digest("hex");
 export const cookieName = process.env.VERCEL ? "__Host-kq-strategy" : "kq-strategy";
