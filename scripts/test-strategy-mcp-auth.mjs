@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { reviewerLoginEnabled, verifyReviewerLogin, reviewerUsername } from "../src/lib/strategies/reviewer-auth.ts";
-import { authorization, callback, client, claudeClient, claudeCallback, exchangeCode, issueCode, issuer, pkce, resource, serverMetadata, resourceMetadata, verifyClient, makeConsent, checkConsent, automaticPublicationToken, publicationAccessToken } from "../src/lib/strategies/mcp-auth.ts";
+import { authorization, callback, client, portalClient, portalCallback, claudeClient, claudeCallback, exchangeCode, issueCode, issuer, pkce, resource, serverMetadata, resourceMetadata, verifyClient, makeConsent, checkConsent, automaticPublicationToken, publicationAccessToken } from "../src/lib/strategies/mcp-auth.ts";
 import { researchTools } from "../src/lib/strategies/mcp-tools.ts";
 const verifier = "a".repeat(43), challenge = pkce(verifier);
 const params = new URLSearchParams({client_id: client, redirect_uri: callback, response_type:"code", code_challenge:challenge, code_challenge_method:"S256", state:"opaque", resource, scope:"research"});
@@ -87,4 +87,25 @@ test("reviewer credential is disabled without a valid configured hash and checks
   assert.equal(verifyReviewerLogin("another",example,hash),false);
   assert.equal(verifyReviewerLogin(reviewerUsername,"s".repeat(43),hash),false);
   assert.equal(verifyReviewerLogin(reviewerUsername,example+"x",hash),false);
+});
+
+test("submission portal permits its exact callback, long opaque state and omitted single-resource indicator", async () => {
+  const a = new URLSearchParams(params); a.set("client_id", portalClient); a.set("redirect_uri", portalCallback); a.set("state", "x".repeat(1000)); a.delete("resource");
+  assert.equal(authorization(a)?.clientId, portalClient);
+  const code = issueCode(challenge, false, portalClient, portalCallback);
+  const p = new URLSearchParams({code, code_verifier: verifier, grant_type: "authorization_code", client_id: portalClient, redirect_uri: portalCallback});
+  assert.equal(exchangeCode(p), code);
+  for (const [key, value] of [["resource", issuer], ["redirect_uri", callback], ["client_id", client]]) {
+    const bad = new URLSearchParams(a); bad.set(key, value); assert.equal(authorization(bad), null);
+    const badExchange = new URLSearchParams(p); badExchange.set(key, value); assert.equal(exchangeCode(badExchange), null);
+  }
+  a.append("resource", resource); a.append("resource", resource); assert.equal(authorization(a), null);
+  p.append("resource", resource); p.append("resource", resource); assert.equal(exchangeCode(p), null);
+  const stable = new URLSearchParams(params); stable.delete("resource"); assert.equal(authorization(stable), null);
+  const original = globalThis.fetch;
+  try {
+    globalThis.fetch = async (url, options) => { assert.equal(url, portalClient); assert.equal(options.redirect, "error"); return Response.json({client_id: portalClient, redirect_uris:[portalCallback], token_endpoint_auth_method:"none"}); };
+    assert.equal(await verifyClient(portalClient, portalCallback), true);
+    assert.equal(await verifyClient(portalClient, callback), false);
+  } finally { globalThis.fetch = original; }
 });

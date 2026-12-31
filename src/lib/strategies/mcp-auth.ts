@@ -8,11 +8,19 @@ export const callback = "https://chatgpt.com/connector_platform_oauth_redirect";
 export const claudeClient = "https://claude.ai/oauth/mcp-oauth-client-metadata";
 export const claudeClientAlternate = "https://claude.ai/api/oauth/mcp-oauth-client-metadata";
 export const claudeCallback = "https://claude.ai/api/mcp/auth_callback";
-const trustedClients: Record<string,string> = { [client]: callback, [claudeClient]: claudeCallback, [claudeClientAlternate]: claudeCallback };
+export const portalClient = "https://chatgpt.com/oauth/4TbcAeyXd3IL/client.json";
+export const portalCallback = "https://chatgpt.com/connector/oauth/4TbcAeyXd3IL";
+const trustedClients: Record<string,string> = { [client]: callback, [portalClient]: portalCallback, [claudeClient]: claudeCallback, [claudeClientAlternate]: claudeCallback };
 export const challengeHeader = 'Bearer resource_metadata="' + issuer + '/.well-known/oauth-protected-resource/mcp", scope="research"';
 export const noStore = { "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" };
 export const digest = (s: string) => createHash("sha256").update(s).digest("hex");
 export const pkce = (s: string) => createHash("sha256").update(s).digest("base64url");
+
+// The review portal omits the resource indicator; this server supports only one resource.
+function validResource(p: URLSearchParams, clientId: string) {
+  const values = p.getAll("resource");
+  return (values.length === 1 && values[0] === resource) || (values.length === 0 && clientId === portalClient);
+}
 
 export function authorization(p: URLSearchParams) {
   const read = (name: string) => p.getAll(name).length === 1 ? p.get(name)! : "";
@@ -20,8 +28,8 @@ export function authorization(p: URLSearchParams) {
   const clientId = read("client_id"), redirectUri = read("redirect_uri");
   if (!Object.hasOwn(trustedClients, clientId) || trustedClients[clientId] !== redirectUri ||
       read("response_type") !== "code" || read("code_challenge_method") !== "S256" ||
-      !/^[A-Za-z0-9_-]{43}$/.test(challenge) || !state || state.length > 512 ||
-      read("resource") !== resource || (p.has("scope") && read("scope") !== scope)) return null;
+      !/^[A-Za-z0-9_-]{43}$/.test(challenge) || !state || state.length > (clientId === portalClient ? 4096 : 512) ||
+      !validResource(p, clientId) || (p.has("scope") && read("scope") !== scope)) return null;
   return { state, challenge, clientId, redirectUri };
 }
 
@@ -48,7 +56,7 @@ export function exchangeCode(p: URLSearchParams) {
   const match = /^kqcp?_([A-Za-z0-9_-]{43})\.([A-Za-z0-9_-]{43})\.[A-Za-z0-9_-]{43}$/.exec(code);
   const clientId = read("client_id"), redirectUri = read("redirect_uri");
   if (!match || !/^[A-Za-z0-9._~-]{43,128}$/.test(verifier) || pkce(verifier) !== match[1] ||
-      read("grant_type") !== "authorization_code" || !Object.hasOwn(trustedClients, clientId) || trustedClients[clientId] !== redirectUri || match[2] !== clientBinding(clientId, redirectUri) || read("resource") !== resource) return null;
+      read("grant_type") !== "authorization_code" || !Object.hasOwn(trustedClients, clientId) || trustedClients[clientId] !== redirectUri || match[2] !== clientBinding(clientId, redirectUri) || !validResource(p, clientId)) return null;
   return code;
 }
 export function resourceMetadata() {
