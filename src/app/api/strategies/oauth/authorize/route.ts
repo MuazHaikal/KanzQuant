@@ -97,7 +97,14 @@ export async function POST(req: NextRequest) {
     oauthStage("workspace-saved", started);
     if (!saved) return error("Workspace limit reached.", 429);
     target.searchParams.set("code", code);
-    const result = NextResponse.redirect(target, { status: 303, headers: noStore });
+    // Finish the form submission on this origin before navigating to the
+    // verified callback. Chromium can apply form-action across HTTP redirects.
+    const destination = esc(target.href);
+    const result = review
+      ? new NextResponse('<!doctype html><html lang="en"><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=' + destination + '"><title>Continue to OpenAI</title><p><a href="' + destination + '">Continue to OpenAI</a></p></html>', {
+        headers: { ...headers, "Referrer-Policy": "no-referrer" },
+      })
+      : NextResponse.redirect(target, { status: 303, headers: noStore });
     result.cookies.set(cookieNameForConsent, "", { httpOnly: true, secure: true, sameSite: "lax", path: "/", maxAge: 0 });
     if (!existing) result.cookies.set(cookieName, secret, { httpOnly: true, sameSite: "lax", secure: true, path: "/", maxAge: review ? 86400 : 86400 * 180 });
     oauthStage("redirect-ready", started);

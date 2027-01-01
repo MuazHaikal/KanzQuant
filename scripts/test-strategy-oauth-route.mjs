@@ -94,8 +94,12 @@ test("route: normal customer, concurrent reviewer, denial, CSRF and safe credent
       assert.deepEqual(rejections.splice(0),[["kanzquant-reviewer-rejected",category]]);
     }
     const review=await post(r);
-    assert.equal(review.status,303);
-    const reviewTarget=new URL(review.headers.get("location"));
+    assert.equal(review.status,200);
+    assert.equal(review.headers.get("referrer-policy"),"no-referrer");
+    const reviewHtml=await review.text();
+    const destination=/content="0;url=([^"]+)"/.exec(reviewHtml)?.[1];
+    assert.ok(destination);
+    const reviewTarget=new URL(destination.replaceAll("&amp;","&"));
     assert.equal(reviewTarget.origin+reviewTarget.pathname,portalCallback);assert.equal(reviewTarget.searchParams.get("state"),r.get("state"));
     assert.match(reviewTarget.searchParams.get("code"),/^kqc_/);
     assert.equal(writes.at(-1)[0],"new-isolated-owner");
