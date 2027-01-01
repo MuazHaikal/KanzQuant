@@ -56,7 +56,11 @@ async function post(p,headers={origin:issuer,"sec-fetch-site":"same-origin"}) {
   Object.defineProperty(req,"cookies",{value:cookies()});
   return POST(req);
 }
-test("route: normal customer, concurrent reviewer, denial, CSRF and invalid reviewer credential",async()=>{
+test("route: normal customer, concurrent reviewer, denial, CSRF and safe credential diagnostics",async(t)=>{
+  const rejections=[];
+  t.mock.method(console,"info",(...args)=>{
+    if(args[0]==="kanzquant-reviewer-rejected")rejections.push(args);
+  });
   try {
     const n=await open(params()), r=await open(params(true));
     jar.set("customer","signed-in-fixture");
@@ -74,9 +78,21 @@ test("route: normal customer, concurrent reviewer, denial, CSRF and invalid revi
     const count=writes.length;
     const csrf=await post(r,{origin:"https://evil.test","sec-fetch-site":"cross-site"});
     assert.equal(csrf.status,403);assert.equal(writes.length,count);
-    r.set("reviewer_password","x".repeat(43));
-    assert.equal((await post(r)).status,403);assert.equal(writes.length,count);
-    r.set("reviewer_password",credential);
+    for(const [category,change] of [
+      ["duplicate-fields",form=>form.append("reviewer_password",credential)],
+      ["duplicate-fields",form=>form.append("reviewer_username","fixture-username")],
+      ["missing-fields",form=>form.delete("reviewer_password")],
+      ["username-mismatch",form=>form.set("reviewer_username","fixture-username")],
+      ["password-mismatch",form=>form.set("reviewer_password","x".repeat(43))],
+    ]){
+      const invalid=new URLSearchParams(r);
+      change(invalid);
+      const response=await post(invalid);
+      assert.equal(response.status,403);
+      assert.equal(await response.text(),"Invalid reviewer credentials. Restart the connection and try again.");
+      assert.equal(writes.length,count);
+      assert.deepEqual(rejections.splice(0),[["kanzquant-reviewer-rejected",category]]);
+    }
     const review=await post(r);
     assert.equal(review.status,303);
     const reviewTarget=new URL(review.headers.get("location"));

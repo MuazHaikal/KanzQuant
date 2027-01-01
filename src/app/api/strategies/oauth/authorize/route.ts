@@ -63,9 +63,21 @@ export async function POST(req: NextRequest) {
   }
   const review = params.get("decision") === "reviewer";
   if (!review && !["allow","allow-private"].includes(params.get("decision") ?? "")) return error("Consent required.");
-  if (review && (a.clientId.startsWith("https://claude.ai/") || params.getAll("reviewer_username").length !== 1 ||
-      params.getAll("reviewer_password").length !== 1 || !verifyReviewerLogin(params.get("reviewer_username") ?? "", params.get("reviewer_password") ?? ""))) {
-    return error("Invalid reviewer credentials. Restart the connection and try again.", 403);
+  if (review) {
+    const usernames = params.getAll("reviewer_username");
+    const passwords = params.getAll("reviewer_password");
+    let rejection: string | undefined;
+    if (a.clientId.startsWith("https://claude.ai/")) rejection = "unsupported-client";
+    else if (usernames.length > 1 || passwords.length > 1) rejection = "duplicate-fields";
+    else if (usernames.length === 0 || passwords.length === 0) rejection = "missing-fields";
+    else if (!reviewerLoginEnabled()) rejection = "credential-unavailable";
+    else if (usernames[0] !== reviewerUsername) rejection = "username-mismatch";
+    else if (!verifyReviewerLogin(usernames[0], passwords[0])) rejection = "password-mismatch";
+    if (rejection) {
+      // Keep the response generic and log only a fixed category.
+      console.info("kanzquant-reviewer-rejected", rejection);
+      return error("Invalid reviewer credentials. Restart the connection and try again.", 403);
+    }
   }
   const rawName = review ? "" : (params.get("contributor") ?? "");
   const contributor = rawName.trim() ? normalizeContributorName(rawName) : null;
