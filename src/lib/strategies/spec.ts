@@ -53,8 +53,8 @@ export function guard(text: string) {
   // A horizon or performance objective is not a request for short selling or
   // an unsupported percentage-based order. Keep the remaining scope checks strict.
   const ruleText = text
-    .replace(/\\bshort[- ]term\\b/gi, "near term")
-    .replace(/\\b\\d+(?:\\.\\d+)?\\s*%\\s*(?:historical\\s+)?(?:cagr|annuali[sz]ed return)\\b/gi, "return target");
+    .replace(/\bshort[- ]term\b/gi, "near term")
+    .replace(/\b\d+(?:\.\d+)?\s*%\s*(?:historical\s+)?(?:cagr|annuali[sz]ed return)\b/gi, "return target");
   if (
     !text.trim() ||
     text.length > 800 ||
