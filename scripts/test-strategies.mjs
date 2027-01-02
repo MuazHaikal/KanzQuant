@@ -2,7 +2,7 @@ import { normalizeContributorName } from "../src/lib/strategies/contributor.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { fees, total } from "../src/lib/strategies/cost.ts";
-import { validate, interpret, symbols } from "../src/lib/strategies/spec.ts";
+import { validate, interpret, guard, symbols } from "../src/lib/strategies/spec.ts";
 import { simulate, statistics, csv } from "../src/lib/strategies/engine.ts";
 import { evaluate } from "../src/lib/strategies/evaluation.ts";
 import { researchResultStatus, scopeResult } from "../src/lib/strategies/mcp-tools.ts";
@@ -33,6 +33,19 @@ test("closed plan grammar and follow-up", () => {
     "momentum 30-day 50-day",
   ])
     assert.throws(() => interpret(t));
+});
+test("MCP research prompts distinguish short-term horizons and CAGR goals from unsupported orders", () => {
+  for (const prompt of [
+    "Private short-term momentum research targeting 40% CAGR: top 3 stocks, weekly.",
+    "Private 30-day momentum search aiming for 40% historical CAGR.",
+    "Short term trend strategy with 25% annualized return goal.",
+  ]) assert.doesNotThrow(() => guard(prompt));
+  for (const prompt of [
+    "Short 3 stocks with leverage.",
+    "Buy SPY options with a 40% profit target.",
+    "Use a 5% stop loss.",
+    "Intraday momentum strategy.",
+  ]) assert.throws(() => guard(prompt));
 });
 test("fees distinguish order from trade, direction, caps, fractions and FX", () => {
   const sell = fees("sell", [{ qty: 10, price: 100 }]);

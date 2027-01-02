@@ -50,11 +50,16 @@ export function validate(input: unknown): Plan {
   return { signal: p.signal, lookback: p.lookback, positions: p.positions, interval: p.interval };
 }
 export function guard(text: string) {
+  // A horizon or performance objective is not a request for short selling or
+  // an unsupported percentage-based order. Keep the remaining scope checks strict.
+  const ruleText = text
+    .replace(/\bshort[- ]term\b/gi, "near term")
+    .replace(/\b\d+(?:\.\d+)?\s*%\s*(?:historical\s+)?(?:cagr|annuali[sz]ed return)\b/gi, "return target");
   if (
     !text.trim() ||
     text.length > 800 ||
     /\b(shari\w*|halal|bursa|s&p|nasdaq|large[- ]?cap|small[- ]?cap|index|etfs?|short|intraday|hourly|leverage|options?|rsi|macd|stop|dividends?|crypto|fractional|limit order|fees? free|risk parity|20\d\d)\b|[%$]/i.test(
-      text,
+      ruleText,
     )
   )
     throw new Invalid("Unsupported scope or rule. " + limits);
